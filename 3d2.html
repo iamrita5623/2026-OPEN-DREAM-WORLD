@@ -24,39 +24,49 @@
             flex-shrink: 0;
             background: #181818;
             border-bottom: 1px solid #2e2e2e;
-            padding: 8px 12px;
+            padding: 8px 10px;
             z-index: 20;
         }
         .top-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             margin-bottom: 6px;
         }
         .top-header h2 {
             margin: 0;
-            font-size: 16px;
+            font-size: 15px;
             white-space: nowrap;
         }
         .zoom-controls {
             display: flex;
-            gap: 6px;
+            gap: 5px;
+            align-items: center;
         }
         .zoom-btn {
             background: #2c2c2c;
             color: #fff;
             border: 1px solid #444;
             border-radius: 6px;
-            padding: 4px 10px;
+            padding: 4px 8px;
             font-size: 12px;
             font-weight: bold;
             cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
         }
         .zoom-btn:active { background: #444; }
         .zoom-btn.primary {
             background: #2b4c7e;
             border-color: #4a90e2;
+        }
+        .zoom-btn.btn-3d {
+            background: linear-gradient(135deg, #8e44ad, #b388ff);
+            border-color: #d0b0ff;
+            color: #fff;
         }
 
         .legend {
@@ -364,11 +374,12 @@
 
     <div class="top-bar">
         <div class="top-header">
-            <h2>夢想音樂節 <span style="color: #FF4C4C;">座位雷達 (1~44排)</span></h2>
+            <h2>夢想音樂節 <span style="color: #FF4C4C;">座位雷達</span></h2>
             <div class="zoom-controls">
                 <button class="zoom-btn" onclick="stepZoom(0.8)">－</button>
                 <button class="zoom-btn" onclick="stepZoom(1.25)">＋</button>
                 <button class="zoom-btn primary" onclick="fitOverview(true)">全景</button>
+                <a href="https://iamrita5623.github.io/2026-OPEN-DREAM-WORLD/3d" target="_blank" rel="noopener noreferrer" class="zoom-btn btn-3d">🧊 3D視野</a>
             </div>
         </div>
         <div class="legend">
@@ -491,7 +502,6 @@
             applyTransform(true);
         }
 
-        // 取得元素在 canvas 原始未縮放座標系中的中心點
         function getElementCanvasCenter(el) {
             const rectCanvas = canvas.getBoundingClientRect();
             const rectEl = el.getBoundingClientRect();
@@ -501,7 +511,6 @@
             };
         }
 
-        // 單一座位置中放大
         function focusOnSeat(el, targetScale = 1.1) {
             if (!el) return;
             const vw = viewport.clientWidth;
@@ -514,11 +523,10 @@
             applyTransform(true);
         }
 
-        // 雙座位自動縮放：同時框住兩個座位並置中
         function focusOnTwoSeats(el1, el2) {
             if (!el1 || !el2) return;
             const vw = viewport.clientWidth;
-            const vh = viewport.clientHeight - 100; // 保留底部收合列高度
+            const vh = viewport.clientHeight - 100;
             const p1 = getElementCanvasCenter(el1);
             const p2 = getElementCanvasCenter(el2);
 
@@ -527,7 +535,6 @@
             const minY = Math.min(p1.y, p2.y);
             const maxY = Math.max(p1.y, p2.y);
 
-            // 加上周圍留白，讓兩個座位不會貼在螢幕邊緣
             const padX = 110;
             const padY = 110;
             const boxW = (maxX - minX) + padX * 2;
@@ -618,7 +625,6 @@
         viewport.addEventListener('pointerup', handlePointerUp);
         viewport.addEventListener('pointercancel', handlePointerUp);
 
-        // 電腦版滾輪縮放
         viewport.addEventListener('wheel', (e) => {
             e.preventDefault();
             const vRect = viewport.getBoundingClientRect();
@@ -633,7 +639,6 @@
             applyTransform(false);
         }, { passive: false });
 
-        // 底部抽屜：支援點擊切換 ＋ 上下滑動手勢
         function setDockCollapsed(collapsed) {
             dock.classList.toggle('collapsed', collapsed);
             document.getElementById('dockToggleBtn').innerText = collapsed ? '展開 ▲' : '收合 ▼';
