@@ -8,7 +8,7 @@
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; text-align: center; }
         .header { margin-bottom: 20px; }
         .search-box { background: #2a2a2a; padding: 20px; border-radius: 8px; display: inline-block; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        select { padding: 8px; font-size: 16px; margin-bottom: 15px; border-radius: 4px; background: #fff; border: 1px solid #444; font-weight: bold; width: 100%; max-width: 320px; }
+        select { padding: 8px; font-size: 16px; margin-bottom: 15px; border-radius: 4px; background: #fff; border: 1px solid #444; font-weight: bold; width: 100%; max-width: 340px; }
         
         .toggle-group { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
         .toggle-btn { font-size: 15px; font-weight: bold; cursor: pointer; display: flex; align-items: center; background: #333; padding: 8px 15px; border-radius: 6px; user-select: none; }
@@ -63,13 +63,13 @@
         <h2>
             夢想音樂節 - <span style="color: #FF4C4C;">全場座位雷達 (1~43排)</span>
             <div style="font-size: 15px; color: #f39c12; font-weight: normal; margin-top: 10px;">
-                (※ 已依現場空拍實景校正為 5 區塊無中走道配置，實際細節仍以現場為準)
+                (※ 已依現場空拍實景校正為 7 區塊無中走道配置，實際細節仍以現場為準)
             </div>
         </h2>
         
         <div class="search-box">
             <select id="layoutSelect" onchange="buildMap()">
-                <option value="live5">1. 現場實景 5 區塊排法 (每區16席/無中走道)</option>
+                <option value="live7">1. 現場實景 7 區塊排法 (每區12席/無中走道)</option>
                 <option value="decreasing">2. 預估遞減排法 (15-14-13-12)</option>
             </select>
             
@@ -105,11 +105,11 @@
         </div>
         <div class="legend-item">
             <div class="color-box" style="background-color: #ffb3ba;"></div>
-            12/4 加開區域 (15~20, 89~94)
+            12/4 加開區域 (13~20, 89~95)
         </div>
         <div class="legend-item">
             <div class="color-box" style="background-color: #444444;"></div>
-            尚未販售區域 (1~14, 95~108)
+            尚未販售區域 (1~12, 96~108)
         </div>
     </div>
 
@@ -122,9 +122,10 @@
         const totalSeats = 108;
 
         function getLayoutConfig(layout) {
-            if (layout === 'live5') {
+            if (layout === 'live7') {
                 return {
-                    aisles: [30, 46, 62, 78],
+                    // 每區 12 席：13~24 | 25~36 | 37~48 | 49~60(正中) | 61~72 | 73~84 | 85~96
+                    aisles: [12, 24, 36, 48, 60, 72, 84, 96],
                     centerAisle: null,
                     horizontalAisles: []
                 };
@@ -172,18 +173,17 @@
             mapDiv.innerHTML = '';
             document.getElementById('resultBox').style.display = 'none';
 
-            const minSeat = hideUnsold ? 15 : 1;
-            const maxSeat = hideUnsold ? 94 : 108;
+            const minSeat = hideUnsold ? 13 : 1;
+            const maxSeat = hideUnsold ? 95 : 108;
 
-            // 舞台與左右 LED 螢幕對應空拍實景比例
             let baseConfigs = [
-                {type: 'empty', range: [1, 18]},
-                {type: 'led', range: [19, 36]},
-                {type: 'empty', range: [37, 41]},
+                {type: 'empty', range: [1, 15]},
+                {type: 'led', range: [16, 33]},
+                {type: 'empty', range: [34, 41]},
                 {type: 'main', range: [42, 67]},
-                {type: 'empty', range: [68, 72]},
-                {type: 'led', range: [73, 90]},
-                {type: 'empty', range: [91, 108]}
+                {type: 'empty', range: [68, 75]},
+                {type: 'led', range: [76, 93]},
+                {type: 'empty', range: [94, 108]}
             ];
             let stageConfigs = [];
             baseConfigs.forEach(c => {
@@ -204,7 +204,6 @@
             stageHtml += '</div>';
             mapDiv.innerHTML += stageHtml;
 
-            // 繪製 1~43 排座位
             for (let r = 1; r <= totalRows; r++) {
                 if (r === 25) {
                     let divider = document.createElement('div');
@@ -225,8 +224,8 @@
                 for (let s = minSeat; s <= maxSeat; s++) {
                     let seatDiv = document.createElement('div');
                     let zoneClass = 'zone-gray';
-                    if (s >= 15 && s <= 94) {
-                        if ((s >= 15 && s <= 20) || (s >= 89 && s <= 94)) {
+                    if (s >= 13 && s <= 95) {
+                        if ((s >= 13 && s <= 20) || (s >= 89 && s <= 95)) {
                             zoneClass = 'zone-new';
                         } else {
                             zoneClass = (r <= 24) ? 'zone-super-core' : 'zone-rock-core';
@@ -246,9 +245,8 @@
         function getSeatStats(r, s, layout) {
             const config = getLayoutConfig(layout);
             
-            // Y軸深度：實景無內部橫走道，僅 24-25 排之間有護欄走道
             let y = 3 + (r - 1) * 0.9;
-            if (layout === 'live5') {
+            if (layout === 'live7') {
                 if (r > 24) y += 3.5;
             } else {
                 if (r > 10) y += 2;
@@ -257,7 +255,6 @@
                 if (r > 34) y += 2;
             }
 
-            // X軸距離：54 與 55 之間無中走道（僅一般椅距）
             let x = 0;
             if (s <= 54) {
                 for (let i = s; i < 54; i++) {
@@ -368,8 +365,8 @@
 
             const hideUnsold = document.getElementById('hideUnsoldCheckbox').checked;
             if (hideUnsold) {
-                let needsUnhide = (s1_val < 15 || s1_val > 94);
-                if (isCompare && s2_val && (s2_val < 15 || s2_val > 94)) needsUnhide = true;
+                let needsUnhide = (s1_val < 13 || s1_val > 95);
+                if (isCompare && s2_val && (s2_val < 13 || s2_val > 95)) needsUnhide = true;
                 if (needsUnhide) { document.getElementById('hideUnsoldCheckbox').checked = false; buildMap(); }
             }
 
