@@ -2,1242 +2,717 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>OPEN! 夢想音樂節 - 3D 坐席視野模擬器</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>夢想音樂節 - 全場座位雷達 (1~44排)</title>
     <style>
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        html, body {
-            width: 100%;
-            height: 100dvh;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            position: fixed;
-            background-color: #060810;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #121212;
             color: #fff;
-            user-select: none;
-            -webkit-user-select: none;
+            margin: 0;
+            padding: 16px 12px 240px 12px; /* 預留底部浮動卡片空間，確保第44排不會被擋住 */
+            text-align: center;
+            overflow-x: hidden;
         }
 
-        #viewport {
-            width: 100vw;
-            height: 100dvh;
-            position: fixed;
-            top: 0;
-            left: 0;
-            touch-action: none;
-            cursor: grab;
-            z-index: 1;
+        .container {
+            width: 100%;
+            max-width: 680px;
+            margin: 0 auto;
         }
-        #viewport:active { cursor: grabbing; }
-        #canvas3d { width: 100%; height: 100%; display: block; }
 
-        /* 左上角懸浮膠囊 */
-        .hud-overlay {
-            position: fixed;
-            top: calc(env(safe-area-inset-top, 24px) + 12px);
-            left: 16px;
-            background: rgba(13, 17, 36, 0.78);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            padding: 7px 16px;
-            border-radius: 20px;
+        .header h2 {
+            margin: 0 0 6px 0;
+            font-size: 20px;
+            line-height: 1.3;
+        }
+        .subtitle {
             font-size: 12px;
-            font-weight: 500;
-            color: #e6ebf5;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-            z-index: 30;
-            cursor: pointer;
+            color: #f39c12;
+            margin-bottom: 14px;
+            line-height: 1.4;
         }
-        .hud-overlay:active { transform: scale(0.96); }
 
-        /* 右下角懸浮按鈕組 */
-        .fov-toggle {
-            position: fixed;
-            bottom: 120px;
-            right: 16px;
+        .search-box {
+            background: #242424;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            width: 100%;
+        }
+
+        select {
+            padding: 8px 10px;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #444;
+            font-weight: bold;
+            width: 100%;
+            color: #000;
+        }
+
+        .toggle-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .toggle-btn {
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            background: #333;
+            padding: 7px 12px;
+            border-radius: 6px;
+            user-select: none;
+            flex: 1;
+            min-width: 135px;
+            justify-content: center;
+        }
+        .toggle-btn:hover { background: #444; }
+        .toggle-btn input { width: 16px; height: 16px; margin-right: 6px; cursor: pointer; }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .seat-box {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .seat-one { background: rgba(0, 191, 255, 0.12); border: 1px solid #00BFFF; color: #00BFFF; }
+        .seat-two { background: rgba(255, 165, 0, 0.12); border: 1px solid #FFA500; color: #FFA500; }
+
+        input[type="number"] {
+            padding: 5px 4px;
+            font-size: 15px;
+            width: 52px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #fff;
+            text-align: center;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .action-row {
             display: flex;
             gap: 8px;
-            z-index: 10;
+            justify-content: center;
         }
-        .fov-btn {
-            background: rgba(19, 23, 43, 0.85);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            padding: 8px 13px;
-            border-radius: 8px;
+        .btn-analyze {
+            flex: 1;
+            padding: 10px 20px;
+            font-size: 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
             cursor: pointer;
-            font-size: 12px;
             font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            transition: all 0.25s ease;
+            letter-spacing: 1px;
         }
-        .fov-btn:active { transform: scale(0.92); background: #2f3a6e; }
+        .btn-analyze:hover { background-color: #45a049; }
+        .hint-text {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 8px;
+        }
 
-        /* 底部抽屜 */
+        /* 極簡圖例 */
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            background: #1e1e1e;
+            padding: 10px 12px;
+            border-radius: 8px;
+            width: 100%;
+        }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .color-box { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+        /* 獨立橫向捲動地圖框 */
+        .map-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 16px 12px;
+            text-align: left;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .seat-map {
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .seat-map.has-overhang { padding-right: 55px; }
+        .row { display: flex; margin-bottom: 4px; }
+        .row-label {
+            width: 48px;
+            text-align: right;
+            margin-right: 12px;
+            font-size: 11px;
+            line-height: 20px;
+            color: #aaa;
+            flex-shrink: 0;
+        }
+        .seat-map.has-overhang .row-label { margin-right: 56px; }
+        .seat {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 9px;
+            line-height: 20px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            user-select: none;
+            transition: transform 0.1s;
+        }
+        .seat:active { transform: scale(1.2); }
+
+        .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; }
+        .zone-rock-core { background-color: #e8d4ff; color: #000; font-weight: bold; }
+        .zone-new { background-color: #ffb3ba; color: #000; font-weight: bold; }
+        .zone-gray { background-color: #444444; color: #999; }
+
+        .highlight-one {
+            box-shadow: 0 0 12px 4px #00BFFF;
+            border: 2px solid #fff;
+            transform: scale(1.3);
+            z-index: 10;
+            background-color: #00BFFF;
+            color: #000;
+            font-weight: bold;
+        }
+        .highlight-two {
+            box-shadow: 0 0 12px 4px #FFA500;
+            border: 2px solid #fff;
+            transform: scale(1.3);
+            z-index: 10;
+            background-color: #FFA500;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .zone-divider {
+            margin: 18px 0;
+            border-top: 2px dashed #666;
+            padding-top: 12px;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* 底部浮動結果列 (可收合) */
         .bottom-sheet {
             position: fixed;
             bottom: 0;
             left: 0;
-            width: 100vw;
-            max-height: 68dvh;
-            background: rgba(19, 23, 43, 0.96);
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
-            border-top: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 20px 20px 0 0;
-            z-index: 20;
-            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.6);
-            display: flex;
-            flex-direction: column;
-            touch-action: none;
-            transform: translateY(calc(100% - 104px));
+            right: 0;
+            background: rgba(26, 26, 26, 0.97);
+            border-top: 2px solid #444;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.7);
+            z-index: 1000;
+            display: none;
+            backdrop-filter: blur(8px);
         }
-
-        .bottom-sheet.animating {
-            transition: transform 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.05);
-        }
-
         .sheet-header {
-            padding: 10px 20px 8px 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: pointer;
-            flex-shrink: 0;
-            touch-action: none;
-        }
-        .sheet-pill-bar {
-            width: 40px;
-            height: 4px;
-            background: rgba(255, 255, 255, 0.35);
-            border-radius: 2px;
-            margin-bottom: 8px;
-        }
-        .sheet-header-content {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            width: 100%;
-            margin-bottom: 6px;
-        }
-        .sheet-title {
-            font-size: 14px;
-            font-weight: bold;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .sheet-toggle-btn {
-            font-size: 12px;
-            color: #fff;
-            background: linear-gradient(90deg, #d83d89, #6c2d8e);
-            padding: 5px 13px;
-            border-radius: 14px;
-            font-weight: bold;
+            padding: 8px 14px;
+            background: #252525;
             cursor: pointer;
-            box-shadow: 0 2px 8px rgba(216, 61, 137, 0.3);
+            user-select: none;
+            border-bottom: 1px solid #333;
         }
-
-        .disclaimer-banner {
-            width: 100%;
-            font-size: 11px;
-            color: #f39c12;
-            background: rgba(243, 156, 18, 0.12);
-            border: 1px solid rgba(243, 156, 18, 0.3);
-            border-radius: 6px;
-            padding: 5px 10px;
-            line-height: 1.4;
-            text-align: center;
-        }
-
-        .sheet-body {
-            padding: 10px 20px 35px 20px;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            touch-action: pan-y;
-            background: transparent;
-        }
-
-        .input-group {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .input-group label {
-            font-size: 13px;
-            color: #b5c0db;
-            font-weight: 500;
-        }
-        input[type="number"], select {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1px solid #3d4c8a;
-            background: #0d1020;
+        .sheet-title { font-size: 13px; font-weight: bold; color: #eee; }
+        .sheet-controls { display: flex; gap: 10px; align-items: center; }
+        .sheet-btn {
+            background: #3a3a3a;
             color: #fff;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        input[type="number"] { width: 75px; text-align: center; }
-
-        button.action-btn {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(90deg, #d83d89, #6c2d8e);
-            color: white;
             border: none;
-            border-radius: 10px;
-            font-weight: bold;
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
             cursor: pointer;
-            font-size: 15px;
-            box-shadow: 0 4px 16px rgba(216, 61, 137, 0.4);
-            margin-top: 5px;
+            font-weight: bold;
         }
-        button.action-btn:active { transform: scale(0.98); }
+        .sheet-body {
+            padding: 10px 12px 14px 12px;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .bottom-sheet.collapsed .sheet-body { display: none; }
 
-        .result-card {
-            padding: 12px;
+        /* 精簡左右並排卡片 */
+        .compare-grid {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            text-align: left;
+        }
+        .mini-card {
+            flex: 1;
+            background: #2a2a2a;
             border-radius: 8px;
-            background: rgba(13, 17, 36, 0.85);
-            border-left: 4px solid #d83d89;
+            padding: 10px;
+            min-width: 0;
         }
-        .score-display { font-size: 18px; font-weight: bold; margin: 4px 0; }
-        .final-rank { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; color: #fff; margin-bottom: 6px; }
-        .advice-item { display: block; font-size: 12px; color: #ccd3eb; margin-top: 3px; }
+        .mini-card.card-one { border-top: 3px solid #00BFFF; }
+        .mini-card.card-two { border-top: 3px solid #FFA500; }
 
-        .color-legend { display: flex; gap: 12px; font-size: 11px; color: #8792b8; margin-top: 2px; }
-        .legend-badge { display: flex; align-items: center; gap: 4px; }
-        .dot { width: 8px; height: 8px; border-radius: 2px; }
+        .mc-pos { font-size: 13px; font-weight: bold; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mc-score-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px; }
+        .mc-score { font-size: 20px; font-weight: bold; }
+        .mc-rank { font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+        .mc-metrics {
+            display: flex;
+            gap: 6px;
+            font-size: 12px;
+            color: #ddd;
+            margin-bottom: 5px;
+            flex-wrap: wrap;
+        }
+        .mc-tag { background: #141414; padding: 2px 6px; border-radius: 4px; font-weight: bold; color: #fff; }
+        .mc-note { font-size: 11px; color: #bbb; line-height: 1.35; }
     </style>
 </head>
 <body>
 
-    <div id="viewport">
-        <canvas id="canvas3d"></canvas>
-    </div>
-
-    <!-- 左上角懸浮膠囊 -->
-    <div class="hud-overlay" id="hudInfo" onclick="toggleBottomSheet()">
-        <span id="hudBrief">📍 第 11 排 75 號 · 超級搖滾區</span>
-    </div>
-
-    <!-- 右下角手燈按鈕 -->
-    <div class="fov-toggle">
-        <button class="fov-btn" id="lightstickBtn" onclick="cycleLightstickArtist()">✨ KEY</button>
-        <button class="fov-btn" onclick="setFOV(65)">1×</button>
-        <button class="fov-btn" onclick="setFOV(95)">0.5×</button>
-        <button class="fov-btn" onclick="resetToOverview()">全場</button>
-    </div>
-
-    <!-- 底部抽屜 -->
-    <div class="bottom-sheet animating" id="bottomSheet">
-        <div class="sheet-header" id="sheetHandle">
-            <div class="sheet-pill-bar"></div>
-            <div class="sheet-header-content">
-                <div class="sheet-title">
-                    <span>OPEN! 夢想音樂節</span>
-                    <span style="font-size:11px;color:#8792b8;font-weight:normal;">12/4 - 12/5 高雄</span>
-                </div>
-                <div class="sheet-toggle-btn" id="sheetToggleText" onclick="toggleBottomSheet(event)">展開選位 ▲</div>
-            </div>
-            <div class="disclaimer-banner">
-                ※ 依空拍與地面照校正（已開賣 13～95 號），實際仍以現場為準
-            </div>
+    <div class="container">
+        <div class="header">
+            <h2>夢想音樂節 - <span style="color: #FF4C4C;">全場座位雷達 (1~44排)</span></h2>
+            <div class="subtitle">※ 已依現場空拍與貼紙實景校正為 7 區塊 (每區12席 / 無中走道 / 共44排)</div>
         </div>
 
-        <div class="sheet-body">
-            <div class="color-legend">
-                <div class="legend-badge"><span class="dot" style="background:#D83D89;"></span>超級搖滾區 (1~24排)</div>
-                <div class="legend-badge"><span class="dot" style="background:#6C2D8E;"></span>搖滾區 (25~43排)</div>
+        <div class="search-box">
+            <select id="layoutSelect" onchange="buildMap()">
+                <option value="live7">1. 現場實景 7 區塊排法 (每區12席/無中走道)</option>
+                <option value="decreasing">2. 預估遞減排法 (15-14-13-12)</option>
+            </select>
+
+            <div class="toggle-group">
+                <label class="toggle-btn">
+                    <input type="checkbox" id="hideUnsoldCheckbox" onchange="buildMap()" checked> 隱藏未販售區
+                </label>
+                <label class="toggle-btn">
+                    <input type="checkbox" id="compareCheckbox" onchange="toggleCompare()"> 比較第二個座位
+                </label>
             </div>
 
             <div class="input-group">
-                <label>觀看姿勢</label>
-                <select id="postureSelect" onchange="applySeatView()">
-                    <option value="sit" selected>🪑 坐姿 (真實折疊椅眼高)</option>
-                    <option value="stand">🧍 站姿 (站立嗨唱)</option>
-                </select>
-            </div>
-
-            <div class="input-group">
-                <label>身高校正</label>
-                <div>
-                    <input type="number" id="viewerHeight" value="165" min="130" max="210"> cm
+                <div class="seat-box seat-one">
+                    🟦 座位 1：第 <input type="number" id="rowA" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatA" min="1" max="108" placeholder="號"> 號
+                </div>
+                <div class="seat-box seat-two" id="compareBox" style="display: none;">
+                    🟧 座位 2：第 <input type="number" id="rowB" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatB" min="1" max="108" placeholder="號"> 號
                 </div>
             </div>
 
-            <div class="input-group">
-                <label>查詢座位 (13～95號)</label>
-                <div>
-                    <input type="number" id="rowA" value="11" min="1" max="43"> 排
-                    <input type="number" id="seatA" value="75" min="13" max="95"> 號
-                </div>
+            <div class="action-row">
+                <button class="btn-analyze" onclick="analyzeSeats()">分析座位</button>
             </div>
+            <div class="hint-text" id="clickHint">💡 也可直接點擊下方座位圖上的格子快速查詢</div>
+        </div>
 
-            <button class="action-btn" onclick="applySeatView(true)">切換至該座位 (自動對焦收合)</button>
-
-            <div id="resultBox" class="result-card" style="display: none;"></div>
+        <div class="legend">
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #e0e0e0;"></div>
+                <div class="color-box" style="background-color: #e8d4ff; margin-left: -2px;"></div>
+                共同開賣 (21~88)
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #ffb3ba;"></div>
+                12/4 加開 (13~20, 89~95)
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #444444;"></div>
+                尚未販售 (1~12, 96~108)
+            </div>
         </div>
     </div>
 
-<script>
-    const totalRows = 43;
-    const MIN_SEAT = 13; // 第 1 區起點
-    const MAX_SEAT = 95; // 第 7 區終點 (96 未售)
+    <!-- 獨立橫向捲動地圖 -->
+    <div class="map-wrapper" id="mapWrapper">
+        <div class="seat-map" id="seatMap"></div>
+    </div>
 
-    let scene, camera, renderer;
-    let seatInstancedMesh = null;
-    let audienceHeadMesh = null;
-    let audienceBodyMesh = null;
-    let audienceLightsMesh = null;
-    let lightstickMaterial = null;
+    <!-- 底部浮動結果列 -->
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-header" onclick="toggleSheet()">
+            <div class="sheet-title" id="sheetTitle">📊 座位分析結果</div>
+            <div class="sheet-controls">
+                <button class="sheet-btn" id="collapseBtn" type="button">收合 ▼</button>
+                <button class="sheet-btn" type="button" onclick="closeSheet(event)">✕</button>
+            </div>
+        </div>
+        <div class="sheet-body" id="sheetBody"></div>
+    </div>
 
-    let lightstickLocalPositions = [];
+    <script>
+        const totalRows = 44;
+        const totalSeats = 108;
+        let nextCompareSlot = 1; // 比較模式下，點擊地圖依序填入座位 1 -> 座位 2
 
-    let idolGroup; 
-    let idolWorldPos = new THREE.Vector3(0, 3.2, -1.8);
-    let sideScreenTexture, screenCanvas, screenCtx;
-    let mainCenterScreenTexture, mainScreenCanvas, mainScreenCtx;
-
-    let isUserLooking = false;
-    let isOverview = true;
-    let targetYaw = 0;
-    let targetPitch = 0;
-    let currentYaw = 0;
-    let currentPitch = 0;
-    let previousPointerX = 0;
-    let previousPointerY = 0;
-    let cameraFixedPos = new THREE.Vector3(0, 22, 52);
-
-    const ARTIST_LIGHTSTICKS = [
-        { 
-            name: "KEY", 
-            text: "✨ KEY (湖水綠)", 
-            gradient: ['#55ebd7', '#23b6af'], 
-            btnBg: "linear-gradient(135deg, #55ebd7, #23b6af)",
-            btnColor: "#052220"
-        },
-        { 
-            name: "NAYEON", 
-            text: "✨ TWICE (杏桃/洋紅漸層)", 
-            gradient: ['#ff1493', '#ffa07a'], 
-            btnBg: "linear-gradient(135deg, #ff1493, #ffa07a)",
-            btnColor: "#ffffff"
-        },
-        { 
-            name: "WINNER", 
-            text: "✨ WINNER (星雲藍)", 
-            gradient: ['#4299e1', '#005bac'], 
-            btnBg: "linear-gradient(135deg, #4299e1, #005bac)",
-            btnColor: "#ffffff"
-        },
-        { 
-            name: "HWASA", 
-            text: "✨ 華莎 (木木蘿蔔燈)", 
-            gradient: ['#38a169', '#ffffff', '#ecc94b'], 
-            btnBg: "linear-gradient(135deg, #38a169 35%, #ecc94b 100%)",
-            btnColor: "#ffffff"
-        },
-        { 
-            name: "FEniX", 
-            text: "✨ FEniX (火鳳紅焰)", 
-            gradient: ['#f6e05e', '#e53e3e'], 
-            btnBg: "linear-gradient(135deg, #f6e05e, #e53e3e)",
-            btnColor: "#2d0b00"
-        },
-        { 
-            name: "U:NUS", 
-            text: "✨ U:NUS (星芒銀白)", 
-            gradient: ['#ffffff', '#cbd5e0'], 
-            btnBg: "linear-gradient(135deg, #ffffff, #cbd5e0)",
-            btnColor: "#1a202c"
-        },
-        { 
-            name: "OFF", 
-            text: "🌑 手燈關閉", 
-            gradient: null,
-            btnBg: "",
-            btnColor: ""
-        }
-    ];
-    let currentArtistIdx = 0;
-
-    function generateGradientTexture(colors) {
-        const c = document.createElement('canvas');
-        c.width = 16;
-        c.height = 128;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 0, 128);
-
-        if (colors.length === 2) {
-            grad.addColorStop(0.0, colors[0]);
-            grad.addColorStop(1.0, colors[1]);
-        } else if (colors.length === 3) {
-            grad.addColorStop(0.0, colors[0]);
-            grad.addColorStop(0.4, colors[1]);
-            grad.addColorStop(1.0, colors[2]);
-        }
-
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 16, 128);
-
-        const tex = new THREE.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
-    }
-
-    function cycleLightstickArtist() {
-        currentArtistIdx = (currentArtistIdx + 1) % ARTIST_LIGHTSTICKS.length;
-        applyLightstickArtist();
-    }
-
-    function applyLightstickArtist() {
-        const artist = ARTIST_LIGHTSTICKS[currentArtistIdx];
-        const btn = document.getElementById('lightstickBtn');
-        btn.innerText = artist.text;
-
-        if (artist.name === "OFF") {
-            btn.style.background = "";
-            btn.style.color = "";
-            btn.style.boxShadow = "";
-            btn.style.borderColor = "";
-            if (audienceLightsMesh) scene.remove(audienceLightsMesh);
-        } else {
-            btn.style.background = artist.btnBg;
-            btn.style.color = artist.btnColor;
-            btn.style.boxShadow = "0 0 16px rgba(255, 255, 255, 0.4)";
-            btn.style.borderColor = "#ffffff";
-
-            if (lightstickMaterial) {
-                const tex = generateGradientTexture(artist.gradient);
-                lightstickMaterial.map = tex;
-                lightstickMaterial.color.setHex(0xffffff);
-                lightstickMaterial.needsUpdate = true;
-            }
-            if (audienceLightsMesh && !scene.children.includes(audienceLightsMesh)) {
-                scene.add(audienceLightsMesh);
+        function getLayoutConfig(layout) {
+            if (layout === 'live7') {
+                return {
+                    aisles: [12, 24, 36, 48, 60, 72, 84, 96],
+                    centerAisle: null,
+                    horizontalAisles: []
+                };
+            } else {
+                return {
+                    aisles: [15, 29, 42, 66, 79, 93],
+                    centerAisle: 54,
+                    horizontalAisles: [10, 20, 34]
+                };
             }
         }
-    }
 
-    const sheet = document.getElementById('bottomSheet');
-    const handle = document.getElementById('sheetHandle');
-    const toggleText = document.getElementById('sheetToggleText');
-    
-    let isDragging = false;
-    let startY = 0;
-    let dragDistance = 0;
-    let currentTranslateY = 0;
-    const collapsedPeek = 104;
-
-    function initBottomSheetGestures() {
-        function getSheetMaxTranslate() {
-            return sheet.offsetHeight - collapsedPeek;
+        function toggleCompare() {
+            const isChecked = document.getElementById('compareCheckbox').checked;
+            document.getElementById('compareBox').style.display = isChecked ? 'flex' : 'none';
+            nextCompareSlot = 1;
+            document.getElementById('clickHint').innerText = isChecked
+                ? '💡 比較模式：直接點地圖可依序填入 🟦座位1 與 🟧座位2'
+                : '💡 也可直接點擊下方座位圖上的格子快速查詢';
         }
 
-        function onTouchStart(e) {
-            isDragging = true;
-            dragDistance = 0;
-            sheet.classList.remove('animating');
-            startY = e.touches ? e.touches[0].clientY : e.clientY;
-            
-            const style = window.getComputedStyle(sheet);
-            const matrix = new WebKitCSSMatrix(style.transform);
-            currentTranslateY = matrix.m42;
+        function toggleSheet() {
+            const sheet = document.getElementById('bottomSheet');
+            sheet.classList.toggle('collapsed');
+            document.getElementById('collapseBtn').innerText = sheet.classList.contains('collapsed') ? '展開 ▲' : '收合 ▼';
         }
 
-        function onTouchMove(e) {
-            if (!isDragging) return;
-            const y = e.touches ? e.touches[0].clientY : e.clientY;
-            const deltaY = y - startY;
-            dragDistance += Math.abs(deltaY);
-            startY = y;
-
-            currentTranslateY += deltaY;
-            const maxTranslate = getSheetMaxTranslate();
-
-            if (currentTranslateY < 0) currentTranslateY = 0;
-            if (currentTranslateY > maxTranslate) currentTranslateY = maxTranslate;
-
-            sheet.style.transform = `translateY(${currentTranslateY}px)`;
+        function closeSheet(e) {
+            e.stopPropagation();
+            document.getElementById('bottomSheet').style.display = 'none';
         }
 
-        function onTouchEnd() {
-            if (!isDragging) return;
-            isDragging = false;
-            sheet.classList.add('animating');
+        function getBlockWidth(start, end, config) {
+            if (start > end) return 0;
+            let width = 0;
+            for (let i = start; i <= end; i++) {
+                width += 20;
+                if (i !== end) {
+                    width += 2;
+                    if (config.centerAisle && i === config.centerAisle) width += 30;
+                    else if (config.aisles.includes(i)) width += 18;
+                }
+            }
+            return width;
+        }
 
-            const maxTranslate = getSheetMaxTranslate();
+        function getMarginAfter(seat, config, maxS) {
+            if (seat === maxS) return 0;
+            let m = 2;
+            if (config.centerAisle && seat === config.centerAisle) m += 30;
+            else if (config.aisles.includes(seat)) m += 18;
+            return m;
+        }
 
-            if (dragDistance < 6) {
-                toggleBottomSheet();
+        function handleSeatClick(r, s) {
+            const isCompare = document.getElementById('compareCheckbox').checked;
+            if (!isCompare) {
+                document.getElementById('rowA').value = r;
+                document.getElementById('seatA').value = s;
+                analyzeSeats(false);
+            } else {
+                if (nextCompareSlot === 1) {
+                    document.getElementById('rowA').value = r;
+                    document.getElementById('seatA').value = s;
+                    nextCompareSlot = 2;
+                    if (document.getElementById('rowB').value && document.getElementById('seatB').value) {
+                        analyzeSeats(false);
+                    } else {
+                        // 先高亮座位 1 並提示點選座位 2
+                        document.querySelectorAll('.highlight-one').forEach(el => el.classList.remove('highlight-one'));
+                        const el = document.getElementById(`seat-${r}-${s}`);
+                        if (el) el.classList.add('highlight-one');
+                        document.getElementById('clickHint').innerText = `✅ 已選 🟦座位1 (${r}排${s}號)，請再點地圖選擇 🟧座位2`;
+                    }
+                } else {
+                    document.getElementById('rowB').value = r;
+                    document.getElementById('seatB').value = s;
+                    nextCompareSlot = 1;
+                    document.getElementById('clickHint').innerText = '💡 比較模式：直接點地圖可依序填入 🟦座位1 與 🟧座位2';
+                    analyzeSeats(false);
+                }
+            }
+        }
+
+        function buildMap() {
+            const layout = document.getElementById('layoutSelect').value;
+            const config = getLayoutConfig(layout);
+            const hideUnsold = document.getElementById('hideUnsoldCheckbox').checked;
+            const mapDiv = document.getElementById('seatMap');
+            mapDiv.innerHTML = '';
+            mapDiv.classList.toggle('has-overhang', hideUnsold);
+            document.getElementById('bottomSheet').style.display = 'none';
+
+            const minSeat = hideUnsold ? 13 : 1;
+            const maxSeat = hideUnsold ? 95 : 108;
+
+            let baseConfigs = [
+                {type: 'empty', range: [1, 8]},
+                {type: 'led-left', range: [9, 28]},
+                {type: 'empty', range: [29, 39]},
+                {type: 'main', range: [40, 68]},
+                {type: 'empty', range: [69, 79]},
+                {type: 'led-right', range: [80, 99]},
+                {type: 'empty', range: [100, 108]}
+            ];
+            let stageConfigs = [];
+            baseConfigs.forEach(c => {
+                let s = Math.max(c.range[0], minSeat);
+                let e = Math.min(c.range[1], maxSeat);
+                if (s <= e) stageConfigs.push({type: c.type, range: [s, e]});
+            });
+
+            let stageHtml = '<div class="row" style="margin-bottom: 20px; font-weight: bold; text-align: center; line-height: 28px; font-size: 13px;">';
+            stageHtml += '<div class="row-label">舞台區</div>';
+            stageConfigs.forEach(c => {
+                let w = getBlockWidth(c.range[0], c.range[1], config);
+                let m = getMarginAfter(c.range[1], config, maxSeat);
+                if (c.type === 'empty') {
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; flex-shrink: 0;"></div>`;
+                } else if (c.type === 'led-left') {
+                    let overhang = hideUnsold ? 44 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-left: -${overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2; flex-shrink: 0;">轉播螢幕</div>`;
+                } else if (c.type === 'led-right') {
+                    let overhang = hideUnsold ? 44 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2; flex-shrink: 0;">轉播螢幕</div>`;
+                } else if (c.type === 'main') {
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12; flex-shrink: 0;">主舞台</div>`;
+                }
+            });
+            stageHtml += '</div>';
+            mapDiv.innerHTML += stageHtml;
+
+            for (let r = 1; r <= totalRows; r++) {
+                if (r === 25) {
+                    let divider = document.createElement('div');
+                    divider.className = 'zone-divider';
+                    divider.innerHTML = '<span style="color:#e8d4ff; font-size:14px;">⬇️ 護欄分隔走道 ｜ 下方為 搖滾區 ($2999) 第 25~44 排 ⬇️</span>';
+                    mapDiv.appendChild(divider);
+                }
+
+                let rowDiv = document.createElement('div');
+                rowDiv.className = 'row';
+                if (config.horizontalAisles.includes(r - 1) && r !== 25) rowDiv.style.marginTop = '18px';
+
+                let label = document.createElement('div');
+                label.className = 'row-label';
+                label.innerText = `第 ${r} 排`;
+                rowDiv.appendChild(label);
+
+                for (let s = minSeat; s <= maxSeat; s++) {
+                    let seatDiv = document.createElement('div');
+                    let zoneClass = 'zone-gray';
+                    if (s >= 13 && s <= 95) {
+                        if ((s >= 13 && s <= 20) || (s >= 89 && s <= 95)) {
+                            zoneClass = 'zone-new';
+                        } else {
+                            zoneClass = (r <= 24) ? 'zone-super-core' : 'zone-rock-core';
+                        }
+                    }
+
+                    seatDiv.className = `seat ${zoneClass}`;
+                    seatDiv.id = `seat-${r}-${s}`;
+                    seatDiv.innerText = s;
+                    seatDiv.style.marginRight = getMarginAfter(s, config, maxSeat) + 'px';
+                    seatDiv.onclick = () => handleSeatClick(r, s);
+                    rowDiv.appendChild(seatDiv);
+                }
+                mapDiv.appendChild(rowDiv);
+            }
+        }
+
+        function getSeatStats(r, s, layout) {
+            const config = getLayoutConfig(layout);
+
+            let y = 3 + (r - 1) * 0.9;
+            if (layout === 'live7') {
+                if (r > 24) y += 3.5;
+            } else {
+                if (r > 10) y += 2;
+                if (r > 20) y += 2;
+                if (r > 24) y += 3;
+                if (r > 34) y += 2;
+            }
+
+            let x = 0;
+            if (s <= 54) {
+                for (let i = s; i < 54; i++) {
+                    x += 0.5;
+                    if (config.aisles.includes(i)) x += 1.2;
+                }
+                x += (config.centerAisle ? 1.25 : 0.25);
+            } else {
+                for (let i = 55; i < s; i++) {
+                    x += 0.5;
+                    if (config.aisles.includes(i)) x += 1.2;
+                }
+                x += (config.centerAisle ? 1.25 : 0.25);
+            }
+
+            let distance = Math.sqrt(x * x + y * y);
+            let angle = Math.atan(x / y) * (180 / Math.PI);
+            let isMainStage = (s >= 40 && s <= 68);
+
+            let scoreDist = Math.max(0, 100 - (distance / 50) * 60);
+            let scoreAngle = Math.max(0, 100 - (angle / 60) * 55);
+            if (isMainStage) scoreAngle = Math.min(100, scoreAngle + 12);
+
+            let minScore = Math.min(scoreDist, scoreAngle);
+            let maxScore = Math.max(scoreDist, scoreAngle);
+            let final100 = Math.round((minScore * 0.7) + (maxScore * 0.3));
+            final100 = Math.min(100, Math.max(0, final100));
+
+            let powerColor = "#00FF00";
+            if (final100 >= 85) powerColor = "#FFD700";
+            else if (final100 >= 75) powerColor = "#00FFFF";
+            else if (final100 >= 60) powerColor = "#32CD32";
+            else if (final100 >= 45) powerColor = "#FFA500";
+            else powerColor = "#FF4C4C";
+
+            let shortNote = "";
+            if (distance <= 14 && isMainStage) shortNote = "黃金距離＋正對主舞台，無敵視野。";
+            else if (distance <= 20) shortNote = isMainStage ? "中前排正視角，整體感極佳。" : "距離近但微斜，兼顧舞台與螢幕。";
+            else if (distance <= 32) shortNote = isMainStage ? "中段正視角，建議帶輕型望遠鏡。" : "中段偏角，建議搭配轉播螢幕。";
+            else shortNote = isMainStage ? "後段正中，建議望遠鏡或看大螢幕。" : "後段側區，主要看側邊轉播螢幕。";
+
+            let finalRank = ""; let rankColor = "";
+            if (final100 >= 85) { finalRank = "SSS 天選神位"; rankColor = "#FFD700"; }
+            else if (final100 >= 75) { finalRank = "SS 完美沉浸"; rankColor = "#FF8C00"; }
+            else if (final100 >= 65) { finalRank = "S 優質視野"; rankColor = "#1E90FF"; }
+            else if (final100 >= 55) { finalRank = "A 舒適觀影"; rankColor = "#32CD32"; }
+            else if (final100 >= 45) { finalRank = "B 輔助出動"; rankColor = "#9370DB"; }
+            else if (final100 >= 35) { finalRank = "C 螢幕依賴"; rankColor = "#A0522D"; }
+            else { finalRank = "D 邊疆氣氛"; rankColor = "#444444"; }
+
+            return { r, s, distance, angle, final100, powerColor, shortNote, finalRank, rankColor };
+        }
+
+        function generateMiniCard(stats, colorClass, icon) {
+            let titleColor = colorClass === 'card-one' ? '#00BFFF' : '#FFA500';
+            let textColor = (stats.final100 >= 85) ? '#000' : '#fff';
+            let zoneTag = stats.r <= 24 ? '超搖' : '搖滾';
+            return `
+                <div class="mini-card ${colorClass}">
+                    <div class="mc-pos" style="color:${titleColor};">${icon} ${zoneTag} ${stats.r}排 ${stats.s}號</div>
+                    <div class="mc-score-row">
+                        <span class="mc-score" style="color:${stats.powerColor};">${stats.final100}分</span>
+                        <span class="mc-rank" style="background:${stats.rankColor}; color:${textColor};">${stats.finalRank}</span>
+                    </div>
+                    <div class="mc-metrics">
+                        <span class="mc-tag">📏 ${stats.distance.toFixed(1)}m</span>
+                        <span class="mc-tag">📐 ${stats.angle.toFixed(1)}°</span>
+                    </div>
+                    <div class="mc-note">${stats.shortNote}</div>
+                </div>
+            `;
+        }
+
+        function analyzeSeats(shouldScroll = true) {
+            document.querySelectorAll('.highlight-one, .highlight-two').forEach(el => {
+                el.classList.remove('highlight-one');
+                el.classList.remove('highlight-two');
+            });
+
+            const layout = document.getElementById('layoutSelect').value;
+            const isCompare = document.getElementById('compareCheckbox').checked;
+
+            let r1 = document.getElementById('rowA').value;
+            let s1 = document.getElementById('seatA').value;
+
+            if (!r1 || !s1) { alert("請輸入「座位 1」的排數與號碼！"); return; }
+
+            let s1_val = parseInt(s1);
+            let s2_val = null;
+            if (isCompare) {
+                let s2_input = document.getElementById('seatB').value;
+                if (s2_input) s2_val = parseInt(s2_input);
+            }
+
+            const hideUnsold = document.getElementById('hideUnsoldCheckbox').checked;
+            if (hideUnsold) {
+                let needsUnhide = (s1_val < 13 || s1_val > 95);
+                if (isCompare && s2_val && (s2_val < 13 || s2_val > 95)) needsUnhide = true;
+                if (needsUnhide) { document.getElementById('hideUnsoldCheckbox').checked = false; buildMap(); }
+            }
+
+            let target1 = document.getElementById(`seat-${r1}-${s1_val}`);
+            if (!target1) { alert("找不到 座位 1！請確認範圍 (1-44排, 1-108號)。"); return; }
+
+            target1.classList.add('highlight-one');
+            let stats1 = getSeatStats(parseInt(r1), s1_val, layout);
+
+            const sheet = document.getElementById('bottomSheet');
+            const sheetBody = document.getElementById('sheetBody');
+            const sheetTitle = document.getElementById('sheetTitle');
+
+            if (!isCompare) {
+                if (shouldScroll) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                sheetTitle.innerText = `📊 查詢結果：第 ${stats1.r} 排 ${stats1.s} 號`;
+                sheetBody.innerHTML = `<div class="compare-grid">${generateMiniCard(stats1, 'card-one', '🟦')}</div>`;
+                sheet.classList.remove('collapsed');
+                document.getElementById('collapseBtn').innerText = '收合 ▼';
+                sheet.style.display = 'block';
                 return;
             }
 
-            if (currentTranslateY < maxTranslate * 0.55) {
-                sheet.style.transform = `translateY(0px)`;
-                toggleText.innerText = '收起選位 ▼';
-            } else {
-                sheet.style.transform = `translateY(${maxTranslate}px)`;
-                toggleText.innerText = '展開選位 ▲';
-            }
+            let r2 = document.getElementById('rowB').value;
+            if (!r2 || !s2_val) { alert("請輸入「座位 2」的排數與號碼！"); return; }
+
+            let target2 = document.getElementById(`seat-${r2}-${s2_val}`);
+            if (!target2) { alert("找不到 座位 2！請確認範圍 (1-44排, 1-108號)。"); return; }
+
+            target2.classList.add('highlight-two');
+            let stats2 = getSeatStats(parseInt(r2), s2_val, layout);
+
+            if (shouldScroll) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+
+            let diff = stats1.final100 - stats2.final100;
+            let winnerText = diff > 0 ? `🟦 座位1 勝 (+${diff}分)` : (diff < 0 ? `🟧 座位2 勝 (+${Math.abs(diff)}分)` : '🤝 兩席平手');
+            sheetTitle.innerText = `📊 座位 PK：${winnerText}`;
+            sheetBody.innerHTML = `
+                <div class="compare-grid">
+                    ${generateMiniCard(stats1, 'card-one', '🟦')}
+                    ${generateMiniCard(stats2, 'card-two', '🟧')}
+                </div>
+            `;
+            sheet.classList.remove('collapsed');
+            document.getElementById('collapseBtn').innerText = '收合 ▼';
+            sheet.style.display = 'block';
         }
 
-        handle.addEventListener('touchstart', onTouchStart, { passive: true });
-        window.addEventListener('touchmove', onTouchMove, { passive: false });
-        window.addEventListener('touchend', onTouchEnd);
-
-        handle.addEventListener('mousedown', onTouchStart);
-        window.addEventListener('mousemove', onTouchMove);
-        window.addEventListener('mouseup', onTouchEnd);
-
-        document.querySelectorAll('input, select').forEach(el => {
-            el.addEventListener('blur', () => {
-                setTimeout(() => {
-                    window.scrollTo(0, 0);
-                    document.body.scrollTop = 0;
-                }, 100);
-            });
-        });
-    }
-
-    function toggleBottomSheet(e) {
-        if (e) e.stopPropagation();
-        sheet.classList.add('animating');
-        const maxTranslate = sheet.offsetHeight - collapsedPeek;
-        const style = window.getComputedStyle(sheet);
-        const matrix = new WebKitCSSMatrix(style.transform);
-
-        if (matrix.m42 > maxTranslate * 0.5) {
-            sheet.style.transform = `translateY(0px)`;
-            toggleText.innerText = '收起選位 ▼';
-        } else {
-            sheet.style.transform = `translateY(${maxTranslate}px)`;
-            toggleText.innerText = '展開選位 ▲';
-        }
-    }
-
-    // =========================================================================
-    // 【核心校正：依照空拍圖、地面照與開賣號段精準計算 3D 座標】
-    // - 7 大區域 (每區 12 席)：13~24, 25~36, 37~48, 49~60(正中), 61~72, 73~84, 85~95
-    // - 6 條直走道：24/25, 36/37, 48/49, 60/61, 72/73, 84/85 之間
-    // - 54 與 55 號為正 C 位，相鄰並排、無中走道
-    // - 僅 1 條橫走道：位於 24 排與 25 排之間
-    // =========================================================================
-    function calculateCoordinates(r, s) {
-        // 6 條直走道位置（在該號碼與下一號之間插入走道）
-        const verticalAisles = [24, 36, 48, 60, 72, 84];
-        const seatSpacing = 0.50; // 椅中心間距 50cm
-        const aisleWidth = 1.25;  // 直走道寬度 1.25m
-
-        // 計算 Z 軸：前 24 排連續無橫走道；24 與 25 排之間設 1 條寬橫走道 + 護欄；25～43 排連續無橫走道
-        let z = 5.0 + (r - 1) * 0.85;
-        if (r > 24) {
-            z += 2.6; // 唯一橫走道與分隔護欄寬度
-        }
-
-        // 計算 X 軸：54 與 55 號為正 C 位，無中走道，各距中軸線半個椅距 (0.25m)
-        let x = 0;
-        if (s <= 54) {
-            for (let i = s; i < 54; i++) {
-                x += seatSpacing;
-                if (verticalAisles.includes(i)) {
-                    x += aisleWidth;
-                }
-            }
-            x += seatSpacing * 0.5;
-            x = -x;
-        } else {
-            for (let i = 55; i < s; i++) {
-                x += seatSpacing;
-                if (verticalAisles.includes(i)) {
-                    x += aisleWidth;
-                }
-            }
-            x += seatSpacing * 0.5;
-        }
-
-        return { x, y: 0.0, z };
-    }
-
-    // 判斷所屬分區與舞台/螢幕對應說明
-    function getSectionInfo(r, s) {
-        let secName = "";
-        let viewDesc = "";
-        if (s >= 13 && s <= 24) {
-            secName = "第 1 區";
-            viewDesc = "正對左側轉播螢幕";
-        } else if (s >= 25 && s <= 36) {
-            secName = "第 2 區";
-            viewDesc = s <= 28 ? "左側轉播螢幕右緣" : "左轉播螢幕與主舞台之間";
-        } else if (s >= 37 && s <= 48) {
-            secName = "第 3 區";
-            viewDesc = s >= 40 ? "內側進入主舞台左緣" : "主舞台左外側";
-        } else if (s >= 49 && s <= 60) {
-            secName = "第 4 區（正中）";
-            viewDesc = (s === 54 || s === 55) ? "正對主舞台正 C 位" : "正對主舞台中央";
-        } else if (s >= 61 && s <= 72) {
-            secName = "第 5 區";
-            viewDesc = s <= 68 ? "內側為主舞台右緣" : "主舞台右外側";
-        } else if (s >= 73 && s <= 84) {
-            secName = "第 6 區";
-            viewDesc = s >= 80 ? "右側轉播螢幕左緣" : "主舞台與右轉播螢幕之間";
-        } else if (s >= 85 && s <= 95) {
-            secName = "第 7 區";
-            viewDesc = "正對右側轉播螢幕";
-        }
-
-        const tierName = r <= 24 ? "超級搖滾區 ($3999)" : "搖滾區 ($2999)";
-        const tierColor = r <= 24 ? "#D83D89" : "#6C2D8E";
-
-        return { secName, viewDesc, tierName, tierColor };
-    }
-
-    function evaluateSeat(r, s, coords) {
-        let distance = Math.sqrt(coords.x * coords.x + (coords.z - (-1.8)) * (coords.z - (-1.8)));
-        let angle = Math.atan(Math.abs(coords.x) / (coords.z - (-1.8))) * (180 / Math.PI);
-        // 主舞台實際涵蓋約 40 ~ 68 號範圍
-        let isMainStage = (s >= 40 && s <= 68);
-
-        let scoreDist = Math.max(0, 100 - (distance / 50) * 60); 
-        let scoreAngle = Math.max(0, 100 - (angle / 60) * 55);
-        if (isMainStage) scoreAngle = Math.min(100, scoreAngle + 12);
-
-        let final100 = Math.round((Math.min(scoreDist, scoreAngle) * 0.7) + (Math.max(scoreDist, scoreAngle) * 0.3));
-        final100 = Math.min(100, Math.max(0, final100));
-
-        const info = getSectionInfo(r, s);
-
-        let finalRank = "S 級【優質視野】";
-        if (final100 >= 85) finalRank = "SSS 級【天選神位】";
-        else if (final100 >= 75) finalRank = "SS 級【完美沉浸】";
-        else if (final100 < 55) finalRank = "B 級【輔助出動】";
-
-        return { 
-            distance, 
-            angle, 
-            final100, 
-            finalRank, 
-            zoneName: `${info.secName} · ${info.tierName}`, 
-            zoneColor: info.tierColor,
-            viewDesc: info.viewDesc
-        };
-    }
-
-    function init3D() {
-        const container = document.getElementById('viewport');
-        const canvas = document.getElementById('canvas3d');
-
-        scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x060814);
-        scene.fog = new THREE.FogExp2(0x060814, 0.008);
-
-        camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
-        camera.position.copy(cameraFixedPos);
-        camera.lookAt(idolWorldPos);
-
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
-        scene.add(ambientLight);
-
-        buildEnvironment();
-        buildSeatCloud();
-
-        setupSmoothTouchControls();
-        initBottomSheetGestures();
-
-        window.addEventListener('resize', onWindowResize);
-        animate(0);
-    }
-
-    // =========================================================================
-    // 【場館建模校正：主舞台寬度、超出外側座位的轉播螢幕、24/25排間分隔護欄、外圍燈光音響塔】
-    // =========================================================================
-    function buildEnvironment() {
-        const floorGeo = new THREE.PlaneGeometry(180, 180);
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x12141c, roughness: 0.95 });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
-        floor.rotation.x = -Math.PI / 2;
-        scene.add(floor);
-
-        // 1. 主舞台：涵蓋第 4 區並向兩側延伸至第 3、5 區內側（約 40 號 ~ 68 號，X 約 -10.5m ~ +10.5m，寬度約 22m）
-        const stageMat = new THREE.MeshStandardMaterial({ color: 0x11131a, roughness: 0.7 });
-        const flatStage = new THREE.Mesh(new THREE.BoxGeometry(23, 2.0, 8), stageMat);
-        flatStage.position.set(0, 1.0, -4);
-        scene.add(flatStage);
-
-        const apron = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.6, 0.4), new THREE.MeshStandardMaterial({ color: 0x07080c, roughness: 0.9 }));
-        apron.position.set(0, 1.8, 0.1);
-        scene.add(apron);
-
-        // 2. 前排鐵馬護欄 & 24/25 排之間橫走道分隔護欄
-        const barrierMat = new THREE.MeshStandardMaterial({ color: 0x18181c, metalness: 0.8, roughness: 0.4 });
-        // 前緣護欄
-        const frontBarrier = new THREE.Mesh(new THREE.BoxGeometry(52, 1.2, 0.05), barrierMat);
-        frontBarrier.position.set(0, 0.6, 3.6);
-        scene.add(frontBarrier);
-
-        // 24 排與 25 排之間橫走道護欄 (第 24 排 z = 5 + 23*0.85 = 24.55)
-        const midBarrier = new THREE.Mesh(new THREE.BoxGeometry(52, 1.1, 0.06), barrierMat);
-        midBarrier.position.set(0, 0.55, 25.85);
-        scene.add(midBarrier);
-
-        // 3. 舞台前沿返聽音箱
-        const monitorGeo = new THREE.BoxGeometry(1.1, 0.45, 0.7);
-        const monitorMat = new THREE.MeshStandardMaterial({ color: 0x050608 });
-        for (let x = -9.5; x <= 9.5; x += 3.1) {
-            const mon = new THREE.Mesh(monitorGeo, monitorMat);
-            mon.position.set(x, 2.22, -0.3);
-            scene.add(mon);
-        }
-
-        // 4. 主舞台頂棚
-        const trussMat = new THREE.MeshStandardMaterial({ color: 0x484f6d, metalness: 0.7, roughness: 0.3 });
-        const roofShape = new THREE.Shape();
-        roofShape.moveTo(-11.0, 0);   
-        roofShape.lineTo(0, 2.6);     
-        roofShape.lineTo(11.0, 0);    
-        roofShape.closePath();
-
-        const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 8.5, bevelEnabled: false }), 
-            new THREE.MeshStandardMaterial({ color: 0x181c30, roughness: 0.6 }));
-        roof.position.set(0, 10.5, -8.2);
-        scene.add(roof);
-
-        // 橫看板
-        const headerCanvas = document.createElement('canvas');
-        headerCanvas.width = 1024;
-        headerCanvas.height = 128;
-        const hCtx = headerCanvas.getContext('2d');
-        hCtx.fillStyle = '#080c20';
-        hCtx.fillRect(0, 0, 1024, 128);
-        hCtx.fillStyle = '#ffffff';
-        hCtx.font = '900 52px "Arial Black", sans-serif';
-        hCtx.textAlign = 'center';
-        hCtx.fillText('OPEN!  DREAM WORLD', 512, 85);
-        const headerBanner = new THREE.Mesh(new THREE.PlaneGeometry(19, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(headerCanvas) }));
-        headerBanner.position.set(0, 9.8, -0.2);
-        scene.add(headerBanner);
-
-        // 後方立柱
-        const pGeo = new THREE.BoxGeometry(0.8, 11, 0.8);
-        [[-10.2, -7.5], [10.2, -7.5]].forEach(pos => {
-            const p = new THREE.Mesh(pGeo, trussMat);
-            p.position.set(pos[0], 6.5, pos[1]);
-            scene.add(p);
-        });
-
-        // 主視覺 LED
-        mainScreenCanvas = document.createElement('canvas');
-        mainScreenCanvas.width = 1024;
-        mainScreenCanvas.height = 512;
-        mainScreenCtx = mainScreenCanvas.getContext('2d');
-        mainCenterScreenTexture = new THREE.CanvasTexture(mainScreenCanvas);
-        const mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(18, 7.5), new THREE.MeshBasicMaterial({ map: mainCenterScreenTexture }));
-        mainScreen.position.set(0, 6.2, -7.8);
-        scene.add(mainScreen);
-
-        // 懸吊線性音響
-        const lineArrayGeo = new THREE.BoxGeometry(0.7, 0.35, 0.5);
-        const paMat = new THREE.MeshStandardMaterial({ color: 0x08080a });
-        [-11.2, 11.2].forEach(xPos => {
-            const paGroup = new THREE.Group();
-            for (let i = 0; i < 9; i++) {
-                const box = new THREE.Mesh(lineArrayGeo, paMat);
-                box.position.set(0, -i * 0.42, Math.pow(i * 0.08, 1.4) * 0.3);
-                box.rotation.x = (i * 0.04);
-                paGroup.add(box);
-            }
-            paGroup.position.set(xPos, 9.5, -0.2);
-            scene.add(paGroup);
-        });
-
-        // 5. 左右轉播大螢幕：明顯超出最外側座位區（13 號約在 x = -24.25，95 號約在 x = +23.75）
-        // 螢幕寬度 12.8m，中心設在 x = ±22.2，內緣約在 ±15.8 (約 28/80 號)，外緣延伸至 ±28.6 (明顯超出 13 號與 95 號之外)
-        screenCanvas = document.createElement('canvas');
-        screenCanvas.width = 640;
-        screenCanvas.height = 360;
-        screenCtx = screenCanvas.getContext('2d');
-        sideScreenTexture = new THREE.CanvasTexture(screenCanvas);
-
-        const liveScreenMat = new THREE.MeshBasicMaterial({ map: sideScreenTexture });
-        const sideScreenGeo = new THREE.PlaneGeometry(12.8, 7.2);
-
-        const screenLeft = new THREE.Mesh(sideScreenGeo, liveScreenMat);
-        screenLeft.position.set(-22.2, 6.8, -3.5);
-        scene.add(screenLeft);
-
-        const screenRight = new THREE.Mesh(sideScreenGeo, liveScreenMat);
-        screenRight.position.set(22.2, 6.8, -3.5);
-        scene.add(screenRight);
-
-        // 6. 燈光音響塔：架設在搖滾區最左右兩側外圍空地（約 1~12 號與 97~108 號外側，x = ±28.5），不影響座位區內視線
-        const towerGeo = new THREE.BoxGeometry(1.4, 13, 1.4);
-        const towerMat = new THREE.MeshStandardMaterial({ color: 0x2c334a, metalness: 0.75, roughness: 0.35, wireframe: false });
-        [
-            [-28.5, 12], [28.5, 12],
-            [-28.5, 29], [28.5, 29]
-        ].forEach(pos => {
-            const tower = new THREE.Mesh(towerGeo, towerMat);
-            tower.position.set(pos[0], 6.5, pos[1]);
-            scene.add(tower);
-        });
-
-        // 7. 偶像 Idol
-        idolGroup = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.8, 16), 
-            new THREE.MeshStandardMaterial({ color: 0xd83d89, roughness: 0.3 }));
-        body.position.y = 1.3;
-        idolGroup.add(body);
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), 
-            new THREE.MeshStandardMaterial({ color: 0xffdfd0 }));
-        head.position.y = 1.85;
-        idolGroup.add(head);
-
-        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2), 
-            new THREE.MeshStandardMaterial({ color: 0x1f140e }));
-        hair.position.y = 1.92;
-        idolGroup.add(hair);
-
-        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-        legL.position.set(-0.12, 0.45, 0);
-        const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-        legR.position.set(0.12, 0.45, 0);
-        idolGroup.add(legL);
-        idolGroup.add(legR);
-
-        idolGroup.position.set(0, 2.0, -1.8);
-        scene.add(idolGroup);
-
-        const idolSpot = new THREE.SpotLight(0xffffff, 4, 30, Math.PI / 5, 0.25);
-        idolSpot.position.set(0, 11, 2);
-        idolSpot.target = idolGroup;
-        scene.add(idolSpot);
-    }
-
-    // 只建立實際擺椅販售的 13 ～ 95 號 (1~12 與 96~108 未擺椅)
-    function buildSeatCloud() {
-        if (seatInstancedMesh) scene.remove(seatInstancedMesh);
-
-        const seatGeo = new THREE.BoxGeometry(0.44, 0.38, 0.42);
-        const seatMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
-
-        const seatsPerRow = MAX_SEAT - MIN_SEAT + 1; // 83 席
-        const totalCount = totalRows * seatsPerRow;
-        seatInstancedMesh = new THREE.InstancedMesh(seatGeo, seatMat, totalCount);
-        const dummy = new THREE.Object3D();
-        const color = new THREE.Color();
-
-        let idx = 0;
-        for (let r = 1; r <= totalRows; r++) {
-            for (let s = MIN_SEAT; s <= MAX_SEAT; s++) {
-                const coords = calculateCoordinates(r, s);
-                dummy.position.set(coords.x, coords.y + 0.21, coords.z);
-                dummy.updateMatrix();
-                seatInstancedMesh.setMatrixAt(idx, dummy.matrix);
-
-                if (r <= 24) color.setHex(0xd83d89);
-                else color.setHex(0x6c2d8e);
-                
-                seatInstancedMesh.setColorAt(idx, color);
-                idx++;
-            }
-        }
-
-        seatInstancedMesh.instanceMatrix.needsUpdate = true;
-        if (seatInstancedMesh.instanceColor) seatInstancedMesh.instanceColor.needsUpdate = true;
-        scene.add(seatInstancedMesh);
-    }
-
-    function updateFrontAudience(currentR, currentS) {
-        if (audienceHeadMesh) scene.remove(audienceHeadMesh);
-        if (audienceBodyMesh) scene.remove(audienceBodyMesh);
-        if (audienceLightsMesh) scene.remove(audienceLightsMesh);
-        audienceHeadMesh = null;
-        audienceBodyMesh = null;
-        audienceLightsMesh = null;
-        lightstickLocalPositions = [];
-
-        const audienceSeats = [];
-        const minS = Math.max(MIN_SEAT, currentS - 16);
-        const maxS = Math.min(MAX_SEAT, currentS + 16);
-
-        // 1. 前方排觀眾
-        for (let r = 1; r < currentR; r++) {
-            for (let s = minS; s <= maxS; s++) {
-                audienceSeats.push({ r, s, isSideNeighbor: false });
-            }
-        }
-
-        // 2. 當前排左右鄰座同伴 (排除自己)
-        const sideOffsets = [-2, -1, 1, 2];
-        for (let offset of sideOffsets) {
-            const sideS = currentS + offset;
-            if (sideS >= MIN_SEAT && sideS <= MAX_SEAT) {
-                audienceSeats.push({ r: currentR, s: sideS, isSideNeighbor: true });
-            }
-        }
-
-        const totalAudience = audienceSeats.length;
-        if (totalAudience <= 0) return;
-
-        const headGeo = new THREE.SphereGeometry(0.08, 12, 12);
-        const hairMat = new THREE.MeshStandardMaterial({ color: 0x221a15, roughness: 0.7 });
-        audienceHeadMesh = new THREE.InstancedMesh(headGeo, hairMat, totalAudience);
-
-        const bodyGeo = new THREE.CylinderGeometry(0.14, 0.17, 0.48, 12);
-        const clothMat = new THREE.MeshStandardMaterial({ color: 0x2c2d38, roughness: 0.6 });
-        audienceBodyMesh = new THREE.InstancedMesh(bodyGeo, clothMat, totalAudience);
-
-        const lightGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8);
-        const activeArtist = ARTIST_LIGHTSTICKS[currentArtistIdx];
-        const tex = generateGradientTexture(activeArtist.gradient || ['#55ebd7', '#23b6af']);
-        lightstickMaterial = new THREE.MeshBasicMaterial({ map: tex }); 
-        audienceLightsMesh = new THREE.InstancedMesh(lightGeo, lightstickMaterial, totalAudience);
-
-        const dummyHead = new THREE.Object3D();
-        const dummyBody = new THREE.Object3D();
-        const dummyLight = new THREE.Object3D();
-
-        let lightIdx = 0;
-
-        for (let i = 0; i < totalAudience; i++) {
-            const item = audienceSeats[i];
-            const coords = calculateCoordinates(item.r, item.s);
-            
-            dummyHead.position.set(coords.x, coords.y + 0.96, coords.z);
-            dummyHead.updateMatrix();
-            audienceHeadMesh.setMatrixAt(i, dummyHead.matrix);
-
-            dummyBody.position.set(coords.x, coords.y + 0.68, coords.z);
-            dummyBody.updateMatrix();
-            audienceBodyMesh.setMatrixAt(i, dummyBody.matrix);
-
-            let hasLight = true;
-            if (!item.isSideNeighbor && (item.r < currentR - 1)) {
-                hasLight = ((item.r * 7 + item.s * 13) % 10) !== 0;
-            }
-
-            if (hasLight) {
-                const isLeftHand = ((item.r + item.s) % 2 === 0);
-                const handOffsetX = isLeftHand ? -0.16 : 0.16;
-                const rotZBase = isLeftHand ? 0.25 : -0.25;
-
-                const lx = coords.x + handOffsetX + Math.sin(item.s * 0.5) * 0.02;
-                const ly = coords.y + 0.82 + Math.cos(item.r * 0.8) * 0.03;
-                const lz = coords.z - 0.18;
-
-                lightstickLocalPositions.push({ 
-                    index: lightIdx,
-                    x: lx, 
-                    y: ly, 
-                    z: lz, 
-                    offset: (item.r * 1.5 + item.s * 0.8),
-                    baseRotZ: rotZBase + (Math.sin(item.s) * 0.08)
-                });
-
-                dummyLight.position.set(lx, ly, lz);
-                dummyLight.rotation.set(0.3, 0.1, rotZBase);
-                dummyLight.scale.set(1, 1, 1);
-            } else {
-                dummyLight.position.set(0, -99, 0);
-                dummyLight.scale.set(0, 0, 0);
-            }
-
-            dummyLight.updateMatrix();
-            audienceLightsMesh.setMatrixAt(i, dummyLight.matrix);
-            lightIdx++;
-        }
-
-        audienceHeadMesh.instanceMatrix.needsUpdate = true;
-        audienceBodyMesh.instanceMatrix.needsUpdate = true;
-        audienceLightsMesh.instanceMatrix.needsUpdate = true;
-
-        scene.add(audienceHeadMesh);
-        scene.add(audienceBodyMesh);
-        
-        if (ARTIST_LIGHTSTICKS[currentArtistIdx].name !== "OFF") {
-            scene.add(audienceLightsMesh);
-        }
-    }
-
-    function renderScreens(time) {
-        if (mainScreenCtx) {
-            const grad = mainScreenCtx.createLinearGradient(0, 0, 1024, 512);
-            grad.addColorStop(0, '#0a0d24');
-            grad.addColorStop(0.5, '#182046');
-            grad.addColorStop(1, '#0a0d24');
-            mainScreenCtx.fillStyle = grad;
-            mainScreenCtx.fillRect(0, 0, 1024, 512);
-
-            mainScreenCtx.strokeStyle = '#d83d89';
-            mainScreenCtx.lineWidth = 6;
-            mainScreenCtx.beginPath();
-            mainScreenCtx.arc(512, 160, 90 + Math.sin(time * 2) * 5, 0, Math.PI * 2);
-            mainScreenCtx.stroke();
-
-            mainScreenCtx.strokeStyle = '#00b4d8';
-            mainScreenCtx.lineWidth = 4;
-            mainScreenCtx.beginPath();
-            mainScreenCtx.arc(512, 160, 110 + Math.cos(time * 2) * 5, 0, Math.PI * 2);
-            mainScreenCtx.stroke();
-
-            mainScreenCtx.fillStyle = '#ffffff';
-            mainScreenCtx.font = '900 68px "Arial Black", sans-serif';
-            mainScreenCtx.textAlign = 'center';
-            mainScreenCtx.fillText('OPEN!', 512, 185);
-
-            mainScreenCtx.fillStyle = '#ffe500';
-            mainScreenCtx.font = '900 52px "Microsoft JhengHei", Arial';
-            mainScreenCtx.fillText('夢想音樂節', 512, 330);
-
-            mainScreenCtx.fillStyle = '#ffffff';
-            mainScreenCtx.font = 'bold 28px Arial';
-            mainScreenCtx.fillText('12/4 (Fri) — 12/5 (Sat)', 512, 390);
-
-            mainCenterScreenTexture.needsUpdate = true;
-        }
-
-        if (screenCtx) {
-            const gradient = screenCtx.createLinearGradient(0, 0, 640, 360);
-            gradient.addColorStop(0, '#0a0020');
-            gradient.addColorStop(0.5, '#2e0050');
-            gradient.addColorStop(1, '#050014');
-            screenCtx.fillStyle = gradient;
-            screenCtx.fillRect(0, 0, 640, 360);
-
-            screenCtx.beginPath();
-            screenCtx.arc(320, 200, 110 + Math.sin(time * 3) * 6, 0, Math.PI * 2);
-            screenCtx.fillStyle = 'rgba(216, 61, 137, 0.28)';
-            screenCtx.fill();
-
-            screenCtx.fillStyle = '#ffdfd0';
-            screenCtx.beginPath();
-            screenCtx.arc(320, 150 + Math.sin(time * 2) * 4, 45, 0, Math.PI * 2);
-            screenCtx.fill();
-
-            screenCtx.fillStyle = '#1f140e';
-            screenCtx.beginPath();
-            screenCtx.arc(320, 140 + Math.sin(time * 2) * 4, 48, Math.PI, Math.PI * 2);
-            screenCtx.fill();
-
-            screenCtx.fillStyle = '#d83d89';
-            screenCtx.beginPath();
-            screenCtx.moveTo(230, 360);
-            screenCtx.lineTo(265, 195);
-            screenCtx.lineTo(375, 195);
-            screenCtx.lineTo(410, 360);
-            screenCtx.closePath();
-            screenCtx.fill();
-
-            screenCtx.fillStyle = '#ff0033';
-            screenCtx.beginPath();
-            screenCtx.arc(35, 35, 8, 0, Math.PI * 2);
-            screenCtx.fill();
-
-            screenCtx.fillStyle = '#ffffff';
-            screenCtx.font = 'bold 20px Arial';
-            screenCtx.textAlign = 'left';
-            screenCtx.fillText('LIVE  CAM 1', 52, 42);
-
-            sideScreenTexture.needsUpdate = true;
-        }
-    }
-
-    function setupSmoothTouchControls() {
-        const dom = document.getElementById('viewport');
-
-        function onPointerStart(e) {
-            isUserLooking = true;
-            const touch = e.touches ? e.touches[0] : e;
-            previousPointerX = touch.clientX;
-            previousPointerY = touch.clientY;
-        }
-
-        function onPointerMove(e) {
-            if (!isUserLooking) return;
-            if (e.cancelable) e.preventDefault();
-
-            const touch = e.touches ? e.touches[0] : e;
-            const deltaX = touch.clientX - previousPointerX;
-            const deltaY = touch.clientY - previousPointerY;
-
-            previousPointerX = touch.clientX;
-            previousPointerY = touch.clientY;
-
-            targetYaw -= deltaX * 0.0045;
-            targetPitch -= deltaY * 0.0045;
-            targetPitch = Math.max(-Math.PI / 4.5, Math.min(Math.PI / 2.8, targetPitch));
-        }
-
-        function onPointerEnd() {
-            isUserLooking = false;
-        }
-
-        dom.addEventListener('mousedown', onPointerStart);
-        window.addEventListener('mousemove', onPointerMove, { passive: false });
-        window.addEventListener('mouseup', onPointerEnd);
-
-        dom.addEventListener('touchstart', onPointerStart, { passive: false });
-        window.addEventListener('touchmove', onPointerMove, { passive: false });
-        window.addEventListener('touchend', onPointerEnd);
-        window.addEventListener('touchcancel', onPointerEnd);
-    }
-
-    function updateCameraFrame() {
-        if (isOverview) {
-            camera.position.set(0, 22, 52);
-            camera.lookAt(idolWorldPos);
-            return;
-        }
-
-        currentYaw += (targetYaw - currentYaw) * 0.25;
-        currentPitch += (targetPitch - currentPitch) * 0.25;
-
-        camera.position.copy(cameraFixedPos);
-
-        const lookTarget = new THREE.Vector3(
-            cameraFixedPos.x + Math.sin(currentYaw) * Math.cos(currentPitch),
-            cameraFixedPos.y + Math.sin(currentPitch),
-            cameraFixedPos.z - Math.cos(currentYaw) * Math.cos(currentPitch)
-        );
-        camera.lookAt(lookTarget);
-    }
-
-    function applySeatView(autoCollapse = false) {
-        const r = parseInt(document.getElementById('rowA').value);
-        const s = parseInt(document.getElementById('seatA').value);
-        const heightCm = parseFloat(document.getElementById('viewerHeight').value) || 165;
-        const posture = document.getElementById('postureSelect').value;
-
-        let eyeHeight = posture === 'sit' ? (0.42 + (heightCm * 0.42 / 100)) : (heightCm * 0.92 / 100);
-
-        if (isNaN(r) || isNaN(s) || r < 1 || r > totalRows || s < MIN_SEAT || s > MAX_SEAT) {
-            alert(`請輸入有效開賣範圍內的座位（排數：1～43，座號：${MIN_SEAT}～${MAX_SEAT}）`);
-            return;
-        }
-
-        const coords = calculateCoordinates(r, s);
-        const stats = evaluateSeat(r, s, coords);
-
-        isOverview = false;
-        cameraFixedPos.set(coords.x, coords.y + eyeHeight, coords.z);
-
-        const dirX = idolWorldPos.x - cameraFixedPos.x;
-        const dirY = idolWorldPos.y - cameraFixedPos.y;
-        const dirZ = idolWorldPos.z - cameraFixedPos.z;
-
-        targetYaw = Math.atan2(dirX, -dirZ);
-        targetPitch = Math.atan2(dirY, Math.sqrt(dirX * dirX + dirZ * dirZ));
-        currentYaw = targetYaw;
-        currentPitch = targetPitch;
-
-        updateFrontAudience(r, s);
-
-        document.getElementById('hudBrief').innerHTML = `📍 第 ${r} 排 ${s} 號 · ${stats.zoneName.split('·')[0].trim()} ｜ ${stats.distance.toFixed(1)}m`;
-
-        const resultBox = document.getElementById('resultBox');
-        resultBox.style.display = 'block';
-        resultBox.style.borderLeftColor = stats.zoneColor;
-        resultBox.innerHTML = `
-            <div style="font-size: 14px; font-weight: bold;">第 ${r} 排 ${s} 號 · <span style="color:${stats.zoneColor};">${stats.zoneName}</span></div>
-            <div style="font-size: 12px; color: #7ee8fa; margin-top: 2px;">🎯 對應位置：${stats.viewDesc}</div>
-            <div class="score-display" style="color: #00BFFF;">評分：${stats.final100} 分</div>
-            <span class="final-rank" style="background:${stats.zoneColor};">${stats.finalRank}</span>
-            <span class="advice-item">📐 舞台直線距離：<b>${stats.distance.toFixed(1)}m</b></span>
-            <span class="advice-item">🪑 視點高度：<b>${(coords.y + eyeHeight).toFixed(2)}m</b> (真實平地坐姿)</span>
-            <span class="advice-item">👁️ 水平偏角：<b>${stats.angle.toFixed(1)}°</b></span>
-            <div style="font-size: 11px; color: #f39c12; margin-top: 6px;">※ 依空拍與地面照校正（13～95 號），實際仍以現場為準</div>
-        `;
-
-        if (autoCollapse) {
-            sheet.classList.add('animating');
-            const maxTranslate = sheet.offsetHeight - collapsedPeek;
-            sheet.style.transform = `translateY(${maxTranslate}px)`;
-            toggleText.innerText = '展開選位 ▲';
-        }
-
-        window.scrollTo(0, 0);
-        document.body.scrollTop = 0;
-    }
-
-    function setFOV(fovVal) {
-        camera.fov = fovVal;
-        camera.updateProjectionMatrix();
-    }
-
-    function resetToOverview() {
-        if (audienceHeadMesh) scene.remove(audienceHeadMesh);
-        if (audienceBodyMesh) scene.remove(audienceBodyMesh);
-        if (audienceLightsMesh) scene.remove(audienceLightsMesh);
-        audienceHeadMesh = null;
-        audienceBodyMesh = null;
-        audienceLightsMesh = null;
-        lightstickLocalPositions = [];
-
-        isOverview = true;
-        camera.fov = 65;
-        camera.updateProjectionMatrix();
-        document.getElementById('hudBrief').innerHTML = `📍 全場俯瞰預覽 (13～95 號)`;
-    }
-
-    function onWindowResize() {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-    }
-
-    const dummyLightTick = new THREE.Object3D();
-
-    function animate(currentTime) {
-        requestAnimationFrame(animate);
-
-        const time = currentTime * 0.001;
-
-        if (idolGroup) {
-            idolGroup.position.y = 2.0 + Math.sin(time * 2.5) * 0.02;
-            idolGroup.rotation.y = Math.sin(time * 1.2) * 0.12;
-        }
-
-        if (audienceLightsMesh && ARTIST_LIGHTSTICKS[currentArtistIdx].name !== "OFF" && lightstickLocalPositions.length > 0) {
-            for (let i = 0; i < lightstickLocalPositions.length; i++) {
-                const item = lightstickLocalPositions[i];
-                const waveAngle = Math.sin(time * 2.4 + item.offset) * 0.12;
-                
-                dummyLightTick.position.set(item.x, item.y, item.z);
-                dummyLightTick.rotation.set(0.3, 0.05, item.baseRotZ + waveAngle);
-                dummyLightTick.updateMatrix();
-                
-                audienceLightsMesh.setMatrixAt(item.index, dummyLightTick.matrix);
-            }
-            audienceLightsMesh.instanceMatrix.needsUpdate = true;
-        }
-
-        renderScreens(time);
-        updateCameraFrame();
-
-        renderer.render(scene, camera);
-    }
-
-    window.onload = () => {
-        init3D();
-        applyLightstickArtist();
-        applySeatView(false);
-    };
-</script>
+        window.onload = buildMap;
+    </script>
 </body>
 </html>
