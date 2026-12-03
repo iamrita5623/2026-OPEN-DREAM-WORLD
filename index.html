@@ -42,8 +42,10 @@
         
         .map-container { overflow-x: auto; padding-bottom: 20px; white-space: nowrap; text-align: left; display: inline-block; }
         .seat-map { display: inline-block; background: #1e1e1e; padding: 20px; border-radius: 8px; }
+        .seat-map.has-overhang { padding-right: 65px; }
         .row { display: flex; margin-bottom: 4px; }
         .row-label { width: 50px; text-align: right; margin-right: 15px; font-size: 12px; line-height: 20px; color: #aaa; flex-shrink: 0; }
+        .seat-map.has-overhang .row-label { margin-right: 60px; }
         .seat { width: 20px; height: 20px; border-radius: 4px; font-size: 9px; line-height: 20px; text-align: center; cursor: pointer; position: relative; box-sizing: border-box; }
         
         .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; }
@@ -124,7 +126,6 @@
         function getLayoutConfig(layout) {
             if (layout === 'live7') {
                 return {
-                    // 每區 12 席：13~24 | 25~36 | 37~48 | 49~60(正中) | 61~72 | 73~84 | 85~96
                     aisles: [12, 24, 36, 48, 60, 72, 84, 96],
                     centerAisle: null,
                     horizontalAisles: []
@@ -171,19 +172,21 @@
             const hideUnsold = document.getElementById('hideUnsoldCheckbox').checked;
             const mapDiv = document.getElementById('seatMap');
             mapDiv.innerHTML = '';
+            mapDiv.classList.toggle('has-overhang', hideUnsold);
             document.getElementById('resultBox').style.display = 'none';
 
             const minSeat = hideUnsold ? 13 : 1;
             const maxSeat = hideUnsold ? 95 : 108;
 
+            // 左右轉播螢幕超出座位區外側 (對應空拍實景)
             let baseConfigs = [
-                {type: 'empty', range: [1, 15]},
-                {type: 'led', range: [16, 33]},
-                {type: 'empty', range: [34, 41]},
-                {type: 'main', range: [42, 67]},
-                {type: 'empty', range: [68, 75]},
-                {type: 'led', range: [76, 93]},
-                {type: 'empty', range: [94, 108]}
+                {type: 'empty', range: [1, 8]},
+                {type: 'led-left', range: [9, 28]},
+                {type: 'empty', range: [29, 39]},
+                {type: 'main', range: [40, 68]},
+                {type: 'empty', range: [69, 79]},
+                {type: 'led-right', range: [80, 99]},
+                {type: 'empty', range: [100, 108]}
             ];
             let stageConfigs = [];
             baseConfigs.forEach(c => {
@@ -197,9 +200,17 @@
             stageConfigs.forEach(c => {
                 let w = getBlockWidth(c.range[0], c.range[1], config);
                 let m = getMarginAfter(c.range[1], config, maxSeat);
-                if (c.type === 'empty') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px;"></div>`;
-                else if (c.type === 'led') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
-                else if (c.type === 'main') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12;">主舞台</div>`;
+                if (c.type === 'empty') {
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px;"></div>`;
+                } else if (c.type === 'led-left') {
+                    let overhang = hideUnsold ? 45 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-left: -${overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
+                } else if (c.type === 'led-right') {
+                    let overhang = hideUnsold ? 45 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
+                } else if (c.type === 'main') {
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12;">主舞台</div>`;
+                }
             });
             stageHtml += '</div>';
             mapDiv.innerHTML += stageHtml;
@@ -272,7 +283,7 @@
 
             let distance = Math.sqrt(x * x + y * y);
             let angle = Math.atan(x / y) * (180 / Math.PI);
-            let isMainStage = (s >= 42 && s <= 67);
+            let isMainStage = (s >= 40 && s <= 68);
             
             let scoreDist = Math.max(0, 100 - (distance / 50) * 60); 
             let scoreAngle = Math.max(0, 100 - (angle / 60) * 55);
