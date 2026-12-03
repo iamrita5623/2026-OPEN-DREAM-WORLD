@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>夢想音樂節 - 全場座位查詢</title>
+    <title>夢想音樂節 - 全場座位雷達 (1~43排)</title>
     <style>
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; text-align: center; }
         .header { margin-bottom: 20px; }
         .search-box { background: #2a2a2a; padding: 20px; border-radius: 8px; display: inline-block; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        select { padding: 8px; font-size: 16px; margin-bottom: 15px; border-radius: 4px; background: #fff; border: 1px solid #444; font-weight: bold; width: 100%; max-width: 300px; }
+        select { padding: 8px; font-size: 16px; margin-bottom: 15px; border-radius: 4px; background: #fff; border: 1px solid #444; font-weight: bold; width: 100%; max-width: 320px; }
         
         .toggle-group { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
         .toggle-btn { font-size: 15px; font-weight: bold; cursor: pointer; display: flex; align-items: center; background: #333; padding: 8px 15px; border-radius: 6px; user-select: none; }
@@ -46,32 +46,31 @@
         .row-label { width: 50px; text-align: right; margin-right: 15px; font-size: 12px; line-height: 20px; color: #aaa; flex-shrink: 0; }
         .seat { width: 20px; height: 20px; border-radius: 4px; font-size: 9px; line-height: 20px; text-align: center; cursor: pointer; position: relative; box-sizing: border-box; }
         
-        /* 統一色彩管理：極致柔和版 */
-        .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; } /* 淺灰 */
-        .zone-rock-core { background-color: #e8d4ff; color: #000; font-weight: bold; } /* 極淺紫 */
-        .zone-new { background-color: #ffb3ba; color: #000; font-weight: bold; } /* 櫻花粉加開色 */
+        .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; }
+        .zone-rock-core { background-color: #e8d4ff; color: #000; font-weight: bold; }
+        .zone-new { background-color: #ffb3ba; color: #000; font-weight: bold; }
         .zone-gray { background-color: #444444; color: #999; } 
         
         .highlight-one { box-shadow: 0 0 15px 5px #00BFFF; border: 2px solid #00BFFF; transform: scale(1.3); z-index: 10; background-color: #00BFFF; color: #000; font-weight: bold; }
         .highlight-two { box-shadow: 0 0 15px 5px #FFA500; border: 2px solid #FFA500; transform: scale(1.3); z-index: 10; background-color: #FFA500; color: #000; font-weight: bold; }
         
-        .zone-divider { margin: 25px 0; border-top: 2px dashed #666; padding-top: 15px; text-align: center; font-weight: bold; letter-spacing: 1px; }
+        .zone-divider { margin: 20px 0; border-top: 2px dashed #666; padding-top: 15px; text-align: center; font-weight: bold; letter-spacing: 1px; }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h2>
-            夢想音樂節 - <span style="color: #FF4C4C;">全場座位查詢 (1~43排)</span>
+            夢想音樂節 - <span style="color: #FF4C4C;">全場座位雷達 (1~43排)</span>
             <div style="font-size: 15px; color: #f39c12; font-weight: normal; margin-top: 10px;">
-                (※ 整合前方超級搖滾區與後方搖滾區。座位圖僅供參考，實際排法請以現場為準)
+                (※ 已依現場空拍實景校正為 5 區塊無中走道配置，實際細節仍以現場為準)
             </div>
         </h2>
         
         <div class="search-box">
             <select id="layoutSelect" onchange="buildMap()">
-                <option value="decreasing">1. 遞減排法 </option>
-                <option value="10x10">2. 10x10排法 </option>
+                <option value="live5">1. 現場實景 5 區塊排法 (每區16席/無中走道)</option>
+                <option value="decreasing">2. 預估遞減排法 (15-14-13-12)</option>
             </select>
             
             <div class="toggle-group">
@@ -98,7 +97,6 @@
         </div>
     </div>
 
-    <!-- 極簡複合式圖例 -->
     <div class="legend">
         <div class="legend-item">
             <div class="color-box" style="background-color: #e0e0e0;"></div>
@@ -122,34 +120,53 @@
     <script>
         const totalRows = 43;
         const totalSeats = 108;
-        const horizontalAisles = [10, 20, 24, 34]; // 加入 24 排(兩區交界)與搖滾區內的走道
-        const centerAisle = 54;
+
+        function getLayoutConfig(layout) {
+            if (layout === 'live5') {
+                return {
+                    aisles: [30, 46, 62, 78],
+                    centerAisle: null,
+                    horizontalAisles: []
+                };
+            } else {
+                return {
+                    aisles: [15, 29, 42, 66, 79, 93],
+                    centerAisle: 54,
+                    horizontalAisles: [10, 20, 34]
+                };
+            }
+        }
 
         function toggleCompare() {
             const isChecked = document.getElementById('compareCheckbox').checked;
             document.getElementById('compareBox').style.display = isChecked ? 'block' : 'none';
         }
 
-        function getBlockWidth(start, end, aisles) {
+        function getBlockWidth(start, end, config) {
             if (start > end) return 0;
             let width = 0;
-            for(let i=start; i<=end; i++) {
+            for (let i = start; i <= end; i++) {
                 width += 20;
-                if (i !== end) { width += 2; if (i === centerAisle) width += 30; else if (aisles.includes(i)) width += 15; }
+                if (i !== end) {
+                    width += 2;
+                    if (config.centerAisle && i === config.centerAisle) width += 30;
+                    else if (config.aisles.includes(i)) width += 18;
+                }
             }
             return width;
         }
 
-        function getMarginAfter(seat, aisles, maxS) {
+        function getMarginAfter(seat, config, maxS) {
             if (seat === maxS) return 0;
             let m = 2;
-            if (seat === centerAisle) m += 30;
-            else if (aisles.includes(seat)) m += 15;
+            if (config.centerAisle && seat === config.centerAisle) m += 30;
+            else if (config.aisles.includes(seat)) m += 18;
             return m;
         }
 
         function buildMap() {
             const layout = document.getElementById('layoutSelect').value;
+            const config = getLayoutConfig(layout);
             const hideUnsold = document.getElementById('hideUnsoldCheckbox').checked;
             const mapDiv = document.getElementById('seatMap');
             mapDiv.innerHTML = '';
@@ -157,10 +174,17 @@
 
             const minSeat = hideUnsold ? 15 : 1;
             const maxSeat = hideUnsold ? 94 : 108;
-            let verticalAisles = layout === 'decreasing' ? [15, 29, 42, 66, 79, 93] : [4, 14, 24, 34, 44, 64, 74, 84, 94, 104];
 
-            // 繪製主舞台
-            let baseConfigs = [{type: 'empty', range: [1, 24]}, {type: 'led', range: [25, 39]}, {type: 'main', range: [40, 69]}, {type: 'led', range: [70, 84]}, {type: 'empty', range: [85, 108]}];
+            // 舞台與左右 LED 螢幕對應空拍實景比例
+            let baseConfigs = [
+                {type: 'empty', range: [1, 18]},
+                {type: 'led', range: [19, 36]},
+                {type: 'empty', range: [37, 41]},
+                {type: 'main', range: [42, 67]},
+                {type: 'empty', range: [68, 72]},
+                {type: 'led', range: [73, 90]},
+                {type: 'empty', range: [91, 108]}
+            ];
             let stageConfigs = [];
             baseConfigs.forEach(c => {
                 let s = Math.max(c.range[0], minSeat);
@@ -171,8 +195,8 @@
             let stageHtml = '<div class="row" style="margin-bottom: 25px; font-weight: bold; text-align: center; line-height: 30px; font-size: 14px;">';
             stageHtml += '<div class="row-label">舞台區</div>';
             stageConfigs.forEach(c => {
-                let w = getBlockWidth(c.range[0], c.range[1], verticalAisles);
-                let m = getMarginAfter(c.range[1], verticalAisles, maxSeat);
+                let w = getBlockWidth(c.range[0], c.range[1], config);
+                let m = getMarginAfter(c.range[1], config, maxSeat);
                 if (c.type === 'empty') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px;"></div>`;
                 else if (c.type === 'led') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
                 else if (c.type === 'main') stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12;">主舞台</div>`;
@@ -182,18 +206,16 @@
 
             // 繪製 1~43 排座位
             for (let r = 1; r <= totalRows; r++) {
-                
-                // 【視覺分界線】24排與25排之間
                 if (r === 25) {
                     let divider = document.createElement('div');
                     divider.className = 'zone-divider';
-                    divider.innerHTML = '<span style="color:#e8d4ff; font-size:16px;">⬇️ 下方為 搖滾區 ($2999) 第 25~43 排 ⬇️</span>';
+                    divider.innerHTML = '<span style="color:#e8d4ff; font-size:15px;">⬇️ 護欄分隔走道 ｜ 下方為 搖滾區 ($2999) 第 25~43 排 ⬇️</span>';
                     mapDiv.appendChild(divider);
                 }
 
                 let rowDiv = document.createElement('div');
                 rowDiv.className = 'row';
-                if (horizontalAisles.includes(r - 1) && r !== 25) rowDiv.style.marginTop = '20px';
+                if (config.horizontalAisles.includes(r - 1) && r !== 25) rowDiv.style.marginTop = '20px';
                 
                 let label = document.createElement('div');
                 label.className = 'row-label';
@@ -202,24 +224,19 @@
 
                 for (let s = minSeat; s <= maxSeat; s++) {
                     let seatDiv = document.createElement('div');
-                    
-                    // 顏色與區塊判斷
                     let zoneClass = 'zone-gray';
                     if (s >= 15 && s <= 94) {
-                        // 統一 15~20 號與 89~94 號的粉紅色加開區
                         if ((s >= 15 && s <= 20) || (s >= 89 && s <= 94)) {
                             zoneClass = 'zone-new';
                         } else {
-                            // 核心區依照排數分別給 淺灰 / 淺紫
-                            if (r <= 24) zoneClass = 'zone-super-core';
-                            else zoneClass = 'zone-rock-core';
+                            zoneClass = (r <= 24) ? 'zone-super-core' : 'zone-rock-core';
                         }
                     }
 
                     seatDiv.className = `seat ${zoneClass}`;
                     seatDiv.id = `seat-${r}-${s}`;
                     seatDiv.innerText = s;
-                    seatDiv.style.marginRight = getMarginAfter(s, verticalAisles, maxSeat) + 'px';
+                    seatDiv.style.marginRight = getMarginAfter(s, config, maxSeat) + 'px';
                     rowDiv.appendChild(seatDiv);
                 }
                 mapDiv.appendChild(rowDiv);
@@ -227,31 +244,39 @@
         }
 
         function getSeatStats(r, s, layout) {
-            let v_aisles = layout === 'decreasing' ? [15, 29, 42, 66, 79, 93] : [4, 14, 24, 34, 44, 64, 74, 84, 94, 104];
+            const config = getLayoutConfig(layout);
             
-            // 統一物理深度計算：每排0.9m。加上各條走道寬度
+            // Y軸深度：實景無內部橫走道，僅 24-25 排之間有護欄走道
             let y = 3 + (r - 1) * 0.9;
-            if (r > 10) y += 2; // 第一條橫走道
-            if (r > 20) y += 2; // 第二條橫走道
-            if (r > 24) y += 3; // 超級搖滾與搖滾之間的巨大交界區
-            if (r > 34) y += 2; // 搖滾區內的走道
+            if (layout === 'live5') {
+                if (r > 24) y += 3.5;
+            } else {
+                if (r > 10) y += 2;
+                if (r > 20) y += 2;
+                if (r > 24) y += 3;
+                if (r > 34) y += 2;
+            }
 
+            // X軸距離：54 與 55 之間無中走道（僅一般椅距）
             let x = 0;
             if (s <= 54) {
-                for (let i = s; i < 54; i++) { x += 0.5; if (v_aisles.includes(i)) x += 1.0; }
-                x += 0.25; 
-            } else if (s >= 55) {
-                for (let i = 55; i < s; i++) { x += 0.5; if (v_aisles.includes(i)) x += 1.0; }
-                x += 0.25;
+                for (let i = s; i < 54; i++) {
+                    x += 0.5;
+                    if (config.aisles.includes(i)) x += 1.2;
+                }
+                x += (config.centerAisle ? 1.25 : 0.25);
+            } else {
+                for (let i = 55; i < s; i++) {
+                    x += 0.5;
+                    if (config.aisles.includes(i)) x += 1.2;
+                }
+                x += (config.centerAisle ? 1.25 : 0.25);
             }
-            if (s !== 54 && s !== 55) x += 1.0; 
 
-            let distance = Math.sqrt(x*x + y*y);
+            let distance = Math.sqrt(x * x + y * y);
             let angle = Math.atan(x / y) * (180 / Math.PI);
+            let isMainStage = (s >= 42 && s <= 67);
             
-            let isMainStage = (layout === 'decreasing' && s >= 40 && s <= 69) || (layout === '10x10' && s >= 40 && s <= 69);
-            
-            // 統一評分標準 (適用於 0m ~ 50m+)
             let scoreDist = Math.max(0, 100 - (distance / 50) * 60); 
             let scoreAngle = Math.max(0, 100 - (angle / 60) * 55);
             if (isMainStage) scoreAngle = Math.min(100, scoreAngle + 12);
@@ -268,31 +293,30 @@
             else if (final100 >= 45) powerColor = "#FFA500";
             else powerColor = "#FF4C4C";
 
-            let distScore = 1; let distComment = "";
-            if (distance <= 8) { distScore=1; distComment = "極致貼臉，連汗珠都清晰可見。"; }
-            else if (distance <= 14) { distScore=2; distComment = "黃金距離，輕鬆看清全身舞蹈張力。"; }
-            else if (distance <= 20) { distScore=3; distComment = "整體感佳，拍特寫稍需變焦。"; }
-            else if (distance <= 26) { distScore=4; distComment = "距離適中，可帶輕型望遠鏡。"; }
-            else if (distance <= 32) { distScore=5; distComment = "五官開始模糊，建議使用專業望遠鏡。"; }
-            else if (distance <= 38) { distScore=6; distComment = "中後段，需部分依賴大螢幕轉播。"; }
-            else if (distance <= 44) { distScore=7; distComment = "距離遙遠，強烈建議攜帶大砲鏡頭輔助。"; }
-            else { distScore=8; distComment = "極遠氣氛區，基本仰賴大螢幕與現場音響。"; }
+            let distComment = "";
+            if (distance <= 8) distComment = "極致貼臉，連汗珠都清晰可見。";
+            else if (distance <= 14) distComment = "黃金距離，輕鬆看清全身舞蹈張力。";
+            else if (distance <= 20) distComment = "整體感佳，拍特寫稍需變焦。";
+            else if (distance <= 26) distComment = "距離適中，可帶輕型望遠鏡。";
+            else if (distance <= 32) distComment = "五官開始模糊，建議使用專業望遠鏡。";
+            else if (distance <= 38) distComment = "中後段，需部分依賴大螢幕轉播。";
+            else if (distance <= 44) distComment = "距離遙遠，強烈建議攜帶大砲鏡頭輔助。";
+            else distComment = "極遠氣氛區，基本仰賴大螢幕與現場音響。";
 
-            let angleScore = 1; let angleComment = "";
+            let angleComment = "";
             if (isMainStage) {
-                if (angle <= 7) { angleScore=1; angleComment = "絕對C位，帝王正視角。"; }
-                else if (angle <= 15) { angleScore=2; angleComment = "正對主舞台，幾乎不需轉頭。"; }
-                else { angleScore=3; angleComment = "主舞台前方，視野流暢無遮擋。"; }
+                if (angle <= 7) angleComment = "絕對C位，帝王正視角。";
+                else if (angle <= 15) angleComment = "正對主舞台，幾乎不需轉頭。";
+                else angleComment = "主舞台前方，視野流暢無遮擋。";
             } else {
-                if (angle <= 12) { angleScore=4; angleComment = "微小偏角，視角極度舒適。"; }
-                else if (angle <= 20) { angleScore=5; angleComment = "輕微斜角，稍稍轉頭即可。"; }
-                else if (angle <= 28) { angleScore=6; angleComment = "中度偏角，不影響整體舞台。"; }
-                else if (angle <= 35) { angleScore=7; angleComment = "明顯斜視，需仰賴轉播螢幕。"; }
-                else if (angle <= 42) { angleScore=8; angleComment = "斜度大，面臨場地邊緣鷹架遮擋風險。"; }
-                else { angleScore=9; angleComment = "嚴重側偏邊疆，強烈仰賴大螢幕。"; }
+                if (angle <= 12) angleComment = "微小偏角，視角極度舒適。";
+                else if (angle <= 20) angleComment = "輕微斜角，稍稍轉頭即可。";
+                else if (angle <= 28) angleComment = "中度偏角，不影響整體舞台。";
+                else if (angle <= 35) angleComment = "明顯斜視，需仰賴轉播螢幕。";
+                else if (angle <= 42) angleComment = "斜度大，側邊轉播大螢幕就在正前方。";
+                else angleComment = "嚴重側偏邊疆，主要觀看側邊大螢幕。";
             }
 
-            let finalScore = Math.max(distScore, angleScore);
             let finalRank = ""; let rankColor = "";
             if (final100 >= 85) { finalRank = "SSS 級【天選神位】"; rankColor = "#FFD700"; }
             else if (final100 >= 75) { finalRank = "SS 級【完美沉浸】"; rankColor = "#FF8C00"; }
