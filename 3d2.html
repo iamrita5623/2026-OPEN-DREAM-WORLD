@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>夢想音樂節 - 全場座位雷達 (1~44排)</title>
     <style>
         * { box-sizing: border-box; }
@@ -11,156 +11,73 @@
             background-color: #121212;
             color: #fff;
             margin: 0;
-            padding: 16px 12px 240px 12px; /* 預留底部浮動卡片空間，確保第44排不會被擋住 */
+            padding: 12px 10px 260px 10px;
             text-align: center;
-            overflow-x: hidden;
         }
 
-        .container {
+        /* 頂部精簡標題與圖例 */
+        .top-bar {
             width: 100%;
-            max-width: 680px;
-            margin: 0 auto;
+            max-width: 720px;
+            margin: 0 auto 10px auto;
         }
-
-        .header h2 {
-            margin: 0 0 6px 0;
-            font-size: 20px;
-            line-height: 1.3;
-        }
-        .subtitle {
-            font-size: 12px;
-            color: #f39c12;
-            margin-bottom: 14px;
-            line-height: 1.4;
-        }
-
-        .search-box {
-            background: #242424;
-            padding: 14px;
-            border-radius: 10px;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
-            width: 100%;
-        }
-
-        select {
-            padding: 8px 10px;
-            font-size: 14px;
-            margin-bottom: 12px;
-            border-radius: 6px;
-            background: #fff;
-            border: 1px solid #444;
-            font-weight: bold;
-            width: 100%;
-            color: #000;
-        }
-
-        .toggle-group {
+        .top-header {
             display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 12px;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
             flex-wrap: wrap;
         }
-        .toggle-btn {
+        .top-header h2 {
+            margin: 0;
+            font-size: 17px;
+            text-align: left;
+        }
+        .zoom-btn {
+            background: #2b4c7e;
+            color: #fff;
+            border: 1px solid #4a90e2;
+            border-radius: 6px;
+            padding: 6px 12px;
             font-size: 13px;
             font-weight: bold;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            background: #333;
-            padding: 7px 12px;
-            border-radius: 6px;
-            user-select: none;
-            flex: 1;
-            min-width: 135px;
-            justify-content: center;
-        }
-        .toggle-btn:hover { background: #444; }
-        .toggle-btn input { width: 16px; height: 16px; margin-right: 6px; cursor: pointer; }
-
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .seat-box {
-            padding: 8px 10px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
             white-space: nowrap;
         }
-        .seat-one { background: rgba(0, 191, 255, 0.12); border: 1px solid #00BFFF; color: #00BFFF; }
-        .seat-two { background: rgba(255, 165, 0, 0.12); border: 1px solid #FFA500; color: #FFA500; }
-
-        input[type="number"] {
-            padding: 5px 4px;
-            font-size: 15px;
-            width: 52px;
-            border: 1px solid #555;
-            border-radius: 4px;
-            background: #fff;
-            text-align: center;
+        .zoom-btn.active {
+            background: #f39c12;
+            border-color: #f39c12;
             color: #000;
-            font-weight: bold;
         }
 
-        .action-row {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-        }
-        .btn-analyze {
-            flex: 1;
-            padding: 10px 20px;
-            font-size: 15px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: bold;
-            letter-spacing: 1px;
-        }
-        .btn-analyze:hover { background-color: #45a049; }
-        .hint-text {
-            font-size: 12px;
-            color: #aaa;
-            margin-top: 8px;
-        }
-
-        /* 極簡圖例 */
         .legend {
             display: flex;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 10px 16px;
-            margin-bottom: 14px;
-            font-size: 12px;
+            gap: 8px 14px;
+            font-size: 11px;
             background: #1e1e1e;
-            padding: 10px 12px;
+            padding: 8px 10px;
             border-radius: 8px;
-            width: 100%;
         }
-        .legend-item { display: flex; align-items: center; gap: 5px; }
-        .color-box { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .color-box { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
 
-        /* 獨立橫向捲動地圖框 */
+        /* 座位地圖區 */
         .map-wrapper {
             width: 100%;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             background: #1e1e1e;
             border-radius: 10px;
-            padding: 16px 12px;
+            padding: 14px 10px;
             text-align: left;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .map-scale-box {
+            display: inline-block;
+            transform-origin: top left;
         }
         .seat-map {
             display: inline-block;
@@ -169,7 +86,7 @@
         .seat-map.has-overhang { padding-right: 55px; }
         .row { display: flex; margin-bottom: 4px; }
         .row-label {
-            width: 48px;
+            width: 46px;
             text-align: right;
             margin-right: 12px;
             font-size: 11px;
@@ -177,7 +94,7 @@
             color: #aaa;
             flex-shrink: 0;
         }
-        .seat-map.has-overhang .row-label { margin-right: 56px; }
+        .seat-map.has-overhang .row-label { margin-right: 54px; }
         .seat {
             width: 20px;
             height: 20px;
@@ -189,9 +106,7 @@
             position: relative;
             flex-shrink: 0;
             user-select: none;
-            transition: transform 0.1s;
         }
-        .seat:active { transform: scale(1.2); }
 
         .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; }
         .zone-rock-core { background-color: #e8d4ff; color: #000; font-weight: bold; }
@@ -201,7 +116,7 @@
         .highlight-one {
             box-shadow: 0 0 12px 4px #00BFFF;
             border: 2px solid #fff;
-            transform: scale(1.3);
+            transform: scale(1.35);
             z-index: 10;
             background-color: #00BFFF;
             color: #000;
@@ -210,7 +125,7 @@
         .highlight-two {
             box-shadow: 0 0 12px 4px #FFA500;
             border: 2px solid #fff;
-            transform: scale(1.3);
+            transform: scale(1.35);
             z-index: 10;
             background-color: #FFA500;
             color: #000;
@@ -218,57 +133,70 @@
         }
 
         .zone-divider {
-            margin: 18px 0;
+            margin: 16px 0;
             border-top: 2px dashed #666;
-            padding-top: 12px;
+            padding-top: 10px;
             text-align: center;
             font-weight: bold;
             letter-spacing: 1px;
         }
 
-        /* 底部浮動結果列 (可收合) */
-        .bottom-sheet {
+        /* 底部整合控制面板 (搜尋 + 比較 + 分數結果) */
+        .bottom-dock {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background: rgba(26, 26, 26, 0.97);
+            background: rgba(24, 24, 24, 0.97);
             border-top: 2px solid #444;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.7);
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.75);
             z-index: 1000;
-            display: none;
             backdrop-filter: blur(8px);
         }
-        .sheet-header {
+        .dock-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 8px 14px;
+            padding: 9px 14px;
             background: #252525;
             cursor: pointer;
             user-select: none;
             border-bottom: 1px solid #333;
         }
-        .sheet-title { font-size: 13px; font-weight: bold; color: #eee; }
-        .sheet-controls { display: flex; gap: 10px; align-items: center; }
-        .sheet-btn {
+        .dock-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dock-toggle-btn {
             background: #3a3a3a;
             color: #fff;
             border: none;
             border-radius: 4px;
             padding: 4px 10px;
             font-size: 12px;
-            cursor: pointer;
             font-weight: bold;
+            flex-shrink: 0;
         }
-        .sheet-body {
+        .dock-body {
             padding: 10px 12px 14px 12px;
             max-width: 720px;
             margin: 0 auto;
+            max-height: 62vh;
+            overflow-y: auto;
         }
-        .bottom-sheet.collapsed .sheet-body { display: none; }
+        .bottom-dock.collapsed .dock-body { display: none; }
 
-        /* 精簡左右並排卡片 */
+        /* 結果區 (左右並排) */
+        #resultArea {
+            display: none;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #444;
+        }
         .compare-grid {
             display: flex;
             gap: 8px;
@@ -277,66 +205,109 @@
         }
         .mini-card {
             flex: 1;
-            background: #2a2a2a;
+            background: #2c2c2c;
             border-radius: 8px;
-            padding: 10px;
+            padding: 8px 10px;
             min-width: 0;
         }
         .mini-card.card-one { border-top: 3px solid #00BFFF; }
         .mini-card.card-two { border-top: 3px solid #FFA500; }
+        .mc-pos { font-size: 12px; font-weight: bold; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mc-score-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; gap: 4px; flex-wrap: wrap; }
+        .mc-score { font-size: 18px; font-weight: bold; }
+        .mc-rank { font-size: 10px; font-weight: bold; padding: 2px 5px; border-radius: 4px; white-space: nowrap; }
+        .mc-metrics { display: flex; gap: 5px; font-size: 11px; margin-bottom: 4px; flex-wrap: wrap; }
+        .mc-tag { background: #141414; padding: 2px 5px; border-radius: 4px; font-weight: bold; color: #fff; }
+        .mc-note { font-size: 11px; color: #bbb; line-height: 1.3; }
 
-        .mc-pos { font-size: 13px; font-weight: bold; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .mc-score-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 4px; }
-        .mc-score { font-size: 20px; font-weight: bold; }
-        .mc-rank { font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
-        .mc-metrics {
+        /* 底部搜尋與控制列 */
+        .controls-row {
             display: flex;
-            gap: 6px;
-            font-size: 12px;
-            color: #ddd;
-            margin-bottom: 5px;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
             flex-wrap: wrap;
         }
-        .mc-tag { background: #141414; padding: 2px 6px; border-radius: 4px; font-weight: bold; color: #fff; }
-        .mc-note { font-size: 11px; color: #bbb; line-height: 1.35; }
+        select {
+            padding: 6px 8px;
+            font-size: 12px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #444;
+            font-weight: bold;
+            color: #000;
+            flex: 1;
+            min-width: 160px;
+        }
+        .toggle-btn {
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            background: #333;
+            padding: 6px 10px;
+            border-radius: 6px;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .toggle-btn input { width: 15px; height: 15px; margin-right: 5px; cursor: pointer; }
+
+        .input-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .seat-box {
+            flex: 1;
+            min-width: 150px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            white-space: nowrap;
+        }
+        .seat-one { background: rgba(0, 191, 255, 0.12); border: 1px solid #00BFFF; color: #00BFFF; }
+        .seat-two { background: rgba(255, 165, 0, 0.12); border: 1px solid #FFA500; color: #FFA500; }
+
+        input[type="number"] {
+            padding: 4px 2px;
+            font-size: 14px;
+            width: 44px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #fff;
+            text-align: center;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .btn-analyze {
+            width: 100%;
+            padding: 9px;
+            font-size: 14px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .btn-analyze:hover { background-color: #45a049; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <div class="header">
-            <h2>夢想音樂節 - <span style="color: #FF4C4C;">全場座位雷達 (1~44排)</span></h2>
-            <div class="subtitle">※ 已依現場空拍與貼紙實景校正為 7 區塊 (每區12席 / 無中走道 / 共44排)</div>
-        </div>
-
-        <div class="search-box">
-            <select id="layoutSelect" onchange="buildMap()">
-                <option value="live7">1. 現場實景 7 區塊排法 (每區12席/無中走道)</option>
-                <option value="decreasing">2. 預估遞減排法 (15-14-13-12)</option>
-            </select>
-
-            <div class="toggle-group">
-                <label class="toggle-btn">
-                    <input type="checkbox" id="hideUnsoldCheckbox" onchange="buildMap()" checked> 隱藏未販售區
-                </label>
-                <label class="toggle-btn">
-                    <input type="checkbox" id="compareCheckbox" onchange="toggleCompare()"> 比較第二個座位
-                </label>
-            </div>
-
-            <div class="input-group">
-                <div class="seat-box seat-one">
-                    🟦 座位 1：第 <input type="number" id="rowA" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatA" min="1" max="108" placeholder="號"> 號
-                </div>
-                <div class="seat-box seat-two" id="compareBox" style="display: none;">
-                    🟧 座位 2：第 <input type="number" id="rowB" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatB" min="1" max="108" placeholder="號"> 號
-                </div>
-            </div>
-
-            <div class="action-row">
-                <button class="btn-analyze" onclick="analyzeSeats()">分析座位</button>
-            </div>
-            <div class="hint-text" id="clickHint">💡 也可直接點擊下方座位圖上的格子快速查詢</div>
+    <div class="top-bar">
+        <div class="top-header">
+            <h2>夢想音樂節 <span style="color: #FF4C4C;">座位雷達 (1~44排)</span></h2>
+            <button class="zoom-btn active" id="zoomBtn" onclick="toggleOverview()">🔍 切換放大細看</button>
         </div>
 
         <div class="legend">
@@ -351,32 +322,60 @@
             </div>
             <div class="legend-item">
                 <div class="color-box" style="background-color: #444444;"></div>
-                尚未販售 (1~12, 96~108)
+                未販售 (1~12, 96~108)
             </div>
         </div>
     </div>
 
-    <!-- 獨立橫向捲動地圖 -->
+    <!-- 座位地圖 (支援全景縮放與1:1滑動) -->
     <div class="map-wrapper" id="mapWrapper">
-        <div class="seat-map" id="seatMap"></div>
+        <div class="map-scale-box" id="mapScaleBox">
+            <div class="seat-map" id="seatMap"></div>
+        </div>
     </div>
 
-    <!-- 底部浮動結果列 -->
-    <div class="bottom-sheet" id="bottomSheet">
-        <div class="sheet-header" onclick="toggleSheet()">
-            <div class="sheet-title" id="sheetTitle">📊 座位分析結果</div>
-            <div class="sheet-controls">
-                <button class="sheet-btn" id="collapseBtn" type="button">收合 ▼</button>
-                <button class="sheet-btn" type="button" onclick="closeSheet(event)">✕</button>
-            </div>
+    <!-- 全部整合在底部的控制與結果面板 -->
+    <div class="bottom-dock" id="bottomDock">
+        <div class="dock-header" onclick="toggleDock()">
+            <div class="dock-title" id="dockTitle">🔍 查詢 / 比較座位（點地圖格子也能直接查）</div>
+            <button class="dock-toggle-btn" id="dockToggleBtn" type="button">收合 ▼</button>
         </div>
-        <div class="sheet-body" id="sheetBody"></div>
+        <div class="dock-body">
+            <!-- 分數結果區 -->
+            <div id="resultArea"></div>
+
+            <!-- 搜尋與設定區 -->
+            <div class="controls-row">
+                <select id="layoutSelect" onchange="buildMap()">
+                    <option value="live7">實景 7 區塊 (每區12席/無中走道)</option>
+                    <option value="decreasing">預估遞減排法 (15-14-13-12)</option>
+                </select>
+                <label class="toggle-btn">
+                    <input type="checkbox" id="hideUnsoldCheckbox" onchange="buildMap()" checked> 隱藏未售
+                </label>
+                <label class="toggle-btn">
+                    <input type="checkbox" id="compareCheckbox" onchange="toggleCompare()"> 比較兩席
+                </label>
+            </div>
+
+            <div class="input-row">
+                <div class="seat-box seat-one">
+                    🟦 <input type="number" id="rowA" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatA" min="1" max="108" placeholder="號"> 號
+                </div>
+                <div class="seat-box seat-two" id="compareBox" style="display: none;">
+                    🟧 <input type="number" id="rowB" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatB" min="1" max="108" placeholder="號"> 號
+                </div>
+            </div>
+
+            <button class="btn-analyze" onclick="analyzeSeats()">分析座位</button>
+        </div>
     </div>
 
     <script>
         const totalRows = 44;
         const totalSeats = 108;
-        let nextCompareSlot = 1; // 比較模式下，點擊地圖依序填入座位 1 -> 座位 2
+        let nextCompareSlot = 1;
+        let isOverview = true; // 預設開啟全景概覽，一眼看完全場
 
         function getLayoutConfig(layout) {
             if (layout === 'live7') {
@@ -394,24 +393,52 @@
             }
         }
 
+        function toggleDock() {
+            const dock = document.getElementById('bottomDock');
+            dock.classList.toggle('collapsed');
+            document.getElementById('dockToggleBtn').innerText = dock.classList.contains('collapsed') ? '展開 ▲' : '收合 ▼';
+        }
+
+        function toggleOverview() {
+            isOverview = !isOverview;
+            applyMapScale();
+        }
+
+        function applyMapScale() {
+            const wrapper = document.getElementById('mapWrapper');
+            const scaleBox = document.getElementById('mapScaleBox');
+            const seatMap = document.getElementById('seatMap');
+            const btn = document.getElementById('zoomBtn');
+
+            scaleBox.style.transform = 'none';
+            scaleBox.style.height = 'auto';
+            scaleBox.style.width = 'auto';
+
+            if (isOverview) {
+                const availW = wrapper.clientWidth - 20;
+                const naturalW = seatMap.scrollWidth;
+                const naturalH = seatMap.scrollHeight;
+                if (naturalW > availW) {
+                    const scale = availW / naturalW;
+                    scaleBox.style.transform = `scale(${scale})`;
+                    scaleBox.style.width = `${naturalW * scale}px`;
+                    scaleBox.style.height = `${naturalH * scale}px`;
+                }
+                btn.innerText = '🔍 放大細看';
+                btn.classList.add('active');
+            } else {
+                btn.innerText = '🔭 全景概覽';
+                btn.classList.remove('active');
+            }
+        }
+
         function toggleCompare() {
             const isChecked = document.getElementById('compareCheckbox').checked;
             document.getElementById('compareBox').style.display = isChecked ? 'flex' : 'none';
             nextCompareSlot = 1;
-            document.getElementById('clickHint').innerText = isChecked
-                ? '💡 比較模式：直接點地圖可依序填入 🟦座位1 與 🟧座位2'
-                : '💡 也可直接點擊下方座位圖上的格子快速查詢';
-        }
-
-        function toggleSheet() {
-            const sheet = document.getElementById('bottomSheet');
-            sheet.classList.toggle('collapsed');
-            document.getElementById('collapseBtn').innerText = sheet.classList.contains('collapsed') ? '展開 ▲' : '收合 ▼';
-        }
-
-        function closeSheet(e) {
-            e.stopPropagation();
-            document.getElementById('bottomSheet').style.display = 'none';
+            document.getElementById('dockTitle').innerText = isChecked
+                ? '📊 比較模式：點地圖依序選 🟦座位1 與 🟧座位2'
+                : '🔍 查詢 / 比較座位（點地圖格子也能直接查）';
         }
 
         function getBlockWidth(start, end, config) {
@@ -438,6 +465,10 @@
 
         function handleSeatClick(r, s) {
             const isCompare = document.getElementById('compareCheckbox').checked;
+            const dock = document.getElementById('bottomDock');
+            dock.classList.remove('collapsed');
+            document.getElementById('dockToggleBtn').innerText = '收合 ▼';
+
             if (!isCompare) {
                 document.getElementById('rowA').value = r;
                 document.getElementById('seatA').value = s;
@@ -450,17 +481,15 @@
                     if (document.getElementById('rowB').value && document.getElementById('seatB').value) {
                         analyzeSeats(false);
                     } else {
-                        // 先高亮座位 1 並提示點選座位 2
                         document.querySelectorAll('.highlight-one').forEach(el => el.classList.remove('highlight-one'));
                         const el = document.getElementById(`seat-${r}-${s}`);
                         if (el) el.classList.add('highlight-one');
-                        document.getElementById('clickHint').innerText = `✅ 已選 🟦座位1 (${r}排${s}號)，請再點地圖選擇 🟧座位2`;
+                        document.getElementById('dockTitle').innerText = `✅ 已選 🟦${r}排${s}號，請再點地圖選 🟧座位2`;
                     }
                 } else {
                     document.getElementById('rowB').value = r;
                     document.getElementById('seatB').value = s;
                     nextCompareSlot = 1;
-                    document.getElementById('clickHint').innerText = '💡 比較模式：直接點地圖可依序填入 🟦座位1 與 🟧座位2';
                     analyzeSeats(false);
                 }
             }
@@ -473,7 +502,7 @@
             const mapDiv = document.getElementById('seatMap');
             mapDiv.innerHTML = '';
             mapDiv.classList.toggle('has-overhang', hideUnsold);
-            document.getElementById('bottomSheet').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'none';
 
             const minSeat = hideUnsold ? 13 : 1;
             const maxSeat = hideUnsold ? 95 : 108;
@@ -551,6 +580,8 @@
                 }
                 mapDiv.appendChild(rowDiv);
             }
+
+            applyMapScale();
         }
 
         function getSeatStats(r, s, layout) {
@@ -673,17 +704,14 @@
             target1.classList.add('highlight-one');
             let stats1 = getSeatStats(parseInt(r1), s1_val, layout);
 
-            const sheet = document.getElementById('bottomSheet');
-            const sheetBody = document.getElementById('sheetBody');
-            const sheetTitle = document.getElementById('sheetTitle');
+            const resultArea = document.getElementById('resultArea');
+            const dockTitle = document.getElementById('dockTitle');
 
             if (!isCompare) {
-                if (shouldScroll) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                sheetTitle.innerText = `📊 查詢結果：第 ${stats1.r} 排 ${stats1.s} 號`;
-                sheetBody.innerHTML = `<div class="compare-grid">${generateMiniCard(stats1, 'card-one', '🟦')}</div>`;
-                sheet.classList.remove('collapsed');
-                document.getElementById('collapseBtn').innerText = '收合 ▼';
-                sheet.style.display = 'block';
+                if (shouldScroll && !isOverview) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                dockTitle.innerText = `📊 第 ${stats1.r} 排 ${stats1.s} 號：${stats1.final100}分 (${stats1.distance.toFixed(1)}m)`;
+                resultArea.innerHTML = `<div class="compare-grid">${generateMiniCard(stats1, 'card-one', '🟦')}</div>`;
+                resultArea.style.display = 'block';
                 return;
             }
 
@@ -696,23 +724,22 @@
             target2.classList.add('highlight-two');
             let stats2 = getSeatStats(parseInt(r2), s2_val, layout);
 
-            if (shouldScroll) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            if (shouldScroll && !isOverview) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
 
             let diff = stats1.final100 - stats2.final100;
             let winnerText = diff > 0 ? `🟦 座位1 勝 (+${diff}分)` : (diff < 0 ? `🟧 座位2 勝 (+${Math.abs(diff)}分)` : '🤝 兩席平手');
-            sheetTitle.innerText = `📊 座位 PK：${winnerText}`;
-            sheetBody.innerHTML = `
+            dockTitle.innerText = `📊 座位 PK：${winnerText}`;
+            resultArea.innerHTML = `
                 <div class="compare-grid">
                     ${generateMiniCard(stats1, 'card-one', '🟦')}
                     ${generateMiniCard(stats2, 'card-two', '🟧')}
                 </div>
             `;
-            sheet.classList.remove('collapsed');
-            document.getElementById('collapseBtn').innerText = '收合 ▼';
-            sheet.style.display = 'block';
+            resultArea.style.display = 'block';
         }
 
         window.onload = buildMap;
+        window.onresize = applyMapScale;
     </script>
 </body>
 </html>
