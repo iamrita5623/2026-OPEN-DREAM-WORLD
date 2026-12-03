@@ -2,126 +2,660 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>夢想音樂節 - 全場座位雷達 (1~43排)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>夢想音樂節 - 全場座位雷達 (1~44排)</title>
     <style>
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #121212; color: #fff; margin: 0; padding: 20px; text-align: center; }
-        .header { margin-bottom: 20px; }
-        .search-box { background: #2a2a2a; padding: 20px; border-radius: 8px; display: inline-block; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        select { padding: 8px; font-size: 16px; margin-bottom: 15px; border-radius: 4px; background: #fff; border: 1px solid #444; font-weight: bold; width: 100%; max-width: 340px; }
-        
-        .toggle-group { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
-        .toggle-btn { font-size: 15px; font-weight: bold; cursor: pointer; display: flex; align-items: center; background: #333; padding: 8px 15px; border-radius: 6px; user-select: none; }
-        .toggle-btn:hover { background: #444; }
-        .toggle-btn input { width: 18px; height: 18px; margin-right: 8px; cursor: pointer; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #121212;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+        }
 
-        .input-group { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; }
-        .seat-box { padding: 10px 15px; border-radius: 6px; font-weight: bold; }
-        .seat-one { background: rgba(0, 191, 255, 0.1); border: 1px solid #00BFFF; color: #00BFFF; }
-        .seat-two { background: rgba(255, 165, 0, 0.1); border: 1px solid #FFA500; color: #FFA500; }
-        
-        input[type="number"] { padding: 6px; font-size: 16px; width: 55px; margin: 0 5px; border: 1px solid #444; border-radius: 4px; background: #fff; text-align: center; color: #000; }
-        button { padding: 10px 30px; font-size: 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; letter-spacing: 1px; }
-        button:hover { background-color: #45a049; }
-        
-        #resultBox { display: none; margin-top: 20px; padding: 15px; background-color: #1e1e1e; border-radius: 8px; font-size: 14px; color: #fff; line-height: 1.6; text-align: center; max-width: 700px; margin-left: auto; margin-right: auto; }
-        
-        .compare-container { display: flex; justify-content: center; gap: 15px; text-align: left; margin-top: 10px; flex-wrap: wrap; }
-        .result-card { flex: 1; min-width: 250px; padding: 15px; border-radius: 8px; background: #2a2a2a; }
-        .card-one { border-top: 4px solid #00BFFF; box-shadow: 0 4px 10px rgba(0,191,255,0.1); }
-        .card-two { border-top: 4px solid #FFA500; box-shadow: 0 4px 10px rgba(255,165,0,0.1); }
-        
-        .score-display { text-align: center; font-size: 24px; font-weight: bold; margin: 10px 0; text-shadow: 0 0 8px rgba(255,255,255,0.4); }
-        .final-rank { display: block; text-align: center; font-size: 15px; font-weight: bold; margin: 5px 0 10px 0; padding: 6px; border-radius: 6px; }
-        .advice-item { display: block; margin-top: 6px; padding-left: 5px; color: #ddd; font-size: 13px; }
-        .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; background: #111; color: #fff; font-size: 11px; margin-right: 5px; font-weight: bold; }
-        
-        .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; margin-bottom: 20px; font-size: 14px; background: #222; padding: 15px; border-radius: 8px; }
-        .legend-item { display: flex; align-items: center; gap: 5px; }
-        .color-box { width: 16px; height: 16px; border-radius: 3px; }
-        
-        .map-container { overflow-x: auto; padding-bottom: 20px; white-space: nowrap; text-align: left; display: inline-block; }
-        .seat-map { display: inline-block; background: #1e1e1e; padding: 20px; border-radius: 8px; }
-        .seat-map.has-overhang { padding-right: 65px; }
+        /* 頂部固定列 */
+        .top-bar {
+            flex-shrink: 0;
+            background: #181818;
+            border-bottom: 1px solid #2e2e2e;
+            padding: 8px 10px;
+            z-index: 20;
+        }
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .top-header h2 {
+            margin: 0;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+        .zoom-controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .zoom-btn {
+            background: #2c2c2c;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .zoom-btn:active { background: #444; }
+        .zoom-btn.primary {
+            background: #2b4c7e;
+            border-color: #4a90e2;
+        }
+        .zoom-btn.btn-3d {
+            background: linear-gradient(135deg, #8e44ad, #b388ff);
+            border-color: #d0b0ff;
+            color: #fff;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            font-size: 11px;
+            color: #ccc;
+        }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .color-box { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+
+        /* 獨立可自由雙指縮放＋拖曳的地圖視口 */
+        .map-viewport {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #161616;
+            touch-action: none;
+            cursor: grab;
+        }
+        .map-viewport:active { cursor: grabbing; }
+
+        .map-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+            padding: 20px 24px 120px 24px;
+        }
+
+        .seat-map {
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .seat-map.has-overhang { padding-right: 55px; }
         .row { display: flex; margin-bottom: 4px; }
-        .row-label { width: 50px; text-align: right; margin-right: 15px; font-size: 12px; line-height: 20px; color: #aaa; flex-shrink: 0; }
-        .seat-map.has-overhang .row-label { margin-right: 60px; }
-        .seat { width: 20px; height: 20px; border-radius: 4px; font-size: 9px; line-height: 20px; text-align: center; cursor: pointer; position: relative; box-sizing: border-box; }
-        
+        .row-label {
+            width: 46px;
+            text-align: right;
+            margin-right: 12px;
+            font-size: 11px;
+            line-height: 20px;
+            color: #aaa;
+            flex-shrink: 0;
+        }
+        .seat-map.has-overhang .row-label { margin-right: 54px; }
+        .seat {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            font-size: 9px;
+            line-height: 20px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
         .zone-super-core { background-color: #e0e0e0; color: #000; font-weight: bold; }
         .zone-rock-core { background-color: #e8d4ff; color: #000; font-weight: bold; }
         .zone-new { background-color: #ffb3ba; color: #000; font-weight: bold; }
-        .zone-gray { background-color: #444444; color: #999; } 
-        
-        .highlight-one { box-shadow: 0 0 15px 5px #00BFFF; border: 2px solid #00BFFF; transform: scale(1.3); z-index: 10; background-color: #00BFFF; color: #000; font-weight: bold; }
-        .highlight-two { box-shadow: 0 0 15px 5px #FFA500; border: 2px solid #FFA500; transform: scale(1.3); z-index: 10; background-color: #FFA500; color: #000; font-weight: bold; }
-        
-        .zone-divider { margin: 20px 0; border-top: 2px dashed #666; padding-top: 15px; text-align: center; font-weight: bold; letter-spacing: 1px; }
+        .zone-gray { background-color: #444444; color: #999; }
+
+        /* 雷達脈衝發光定位 */
+        @keyframes pulseBlue {
+            0%   { box-shadow: 0 0 0 0 rgba(0, 191, 255, 0.95), 0 0 12px 4px #00BFFF; }
+            70%  { box-shadow: 0 0 0 14px rgba(0, 191, 255, 0), 0 0 16px 5px #00BFFF; }
+            100% { box-shadow: 0 0 0 0 rgba(0, 191, 255, 0), 0 0 12px 4px #00BFFF; }
+        }
+        @keyframes pulseOrange {
+            0%   { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0.95), 0 0 12px 4px #FFA500; }
+            70%  { box-shadow: 0 0 0 14px rgba(255, 165, 0, 0), 0 0 16px 5px #FFA500; }
+            100% { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0), 0 0 12px 4px #FFA500; }
+        }
+        .highlight-one {
+            border: 2px solid #fff;
+            transform: scale(1.35);
+            z-index: 20;
+            background-color: #00BFFF;
+            color: #000;
+            font-weight: bold;
+            animation: pulseBlue 1.4s infinite;
+        }
+        .highlight-two {
+            border: 2px solid #fff;
+            transform: scale(1.35);
+            z-index: 20;
+            background-color: #FFA500;
+            color: #000;
+            font-weight: bold;
+            animation: pulseOrange 1.4s infinite;
+        }
+
+        .zone-divider {
+            margin: 16px 0;
+            border-top: 2px dashed #666;
+            padding-top: 10px;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        /* 底部固定寬度、可上下拉動的抽屜面板 */
+        .bottom-dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(24, 24, 24, 0.98);
+            border-top: 1px solid #444;
+            border-radius: 14px 14px 0 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.8);
+            z-index: 100;
+            transition: transform 0.22s ease;
+        }
+        .dock-handle-area {
+            padding: 8px 14px 6px 14px;
+            cursor: pointer;
+            user-select: none;
+            touch-action: none;
+        }
+        .handle-bar {
+            width: 38px;
+            height: 4px;
+            background: #666;
+            border-radius: 2px;
+            margin: 0 auto 6px auto;
+        }
+        .dock-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .dock-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dock-toggle-btn {
+            background: #333;
+            color: #ddd;
+            border: none;
+            border-radius: 5px;
+            padding: 3px 9px;
+            font-size: 11px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        /* 收合時顯示的超精簡單行摘要 */
+        .peek-summary {
+            display: none;
+            padding: 0 12px 10px 12px;
+            gap: 6px;
+        }
+        .bottom-dock.collapsed .peek-summary.has-data {
+            display: flex;
+        }
+        .peek-pill {
+            flex: 1;
+            background: #2a2a2a;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            min-width: 0;
+        }
+        .peek-pill.p1 { border-left: 3px solid #00BFFF; }
+        .peek-pill.p2 { border-left: 3px solid #FFA500; }
+        .peek-pos { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .peek-score { font-weight: bold; margin-left: 4px; white-space: nowrap; }
+
+        /* 展開後的完整內容 */
+        .dock-body {
+            padding: 4px 12px 14px 12px;
+            max-width: 680px;
+            margin: 0 auto;
+            max-height: 62vh;
+            overflow-y: auto;
+        }
+        .bottom-dock.collapsed .dock-body {
+            display: none;
+        }
+
+        #resultArea {
+            display: none;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #444;
+        }
+        .compare-grid {
+            display: flex;
+            gap: 8px;
+            text-align: left;
+        }
+        .mini-card {
+            flex: 1;
+            background: #2c2c2c;
+            border-radius: 8px;
+            padding: 8px 10px;
+            min-width: 0;
+        }
+        .mini-card.card-one { border-top: 3px solid #00BFFF; }
+        .mini-card.card-two { border-top: 3px solid #FFA500; }
+        .mc-pos { font-size: 12px; font-weight: bold; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mc-score-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; gap: 4px; flex-wrap: wrap; }
+        .mc-score { font-size: 18px; font-weight: bold; }
+        .mc-rank { font-size: 10px; font-weight: bold; padding: 2px 5px; border-radius: 4px; white-space: nowrap; }
+        .mc-metrics { display: flex; gap: 5px; font-size: 11px; margin-bottom: 4px; flex-wrap: wrap; }
+        .mc-tag { background: #141414; padding: 2px 5px; border-radius: 4px; font-weight: bold; color: #fff; }
+        .mc-note { font-size: 11px; color: #bbb; line-height: 1.3; }
+
+        .controls-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        select {
+            padding: 6px 8px;
+            font-size: 12px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #444;
+            font-weight: bold;
+            color: #000;
+            flex: 1;
+            min-width: 140px;
+        }
+        .toggle-btn {
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            background: #333;
+            padding: 6px 9px;
+            border-radius: 6px;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .toggle-btn input { width: 14px; height: 14px; margin-right: 4px; }
+
+        .input-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .seat-box {
+            flex: 1;
+            padding: 6px 6px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            white-space: nowrap;
+        }
+        .seat-one { background: rgba(0, 191, 255, 0.12); border: 1px solid #00BFFF; color: #00BFFF; }
+        .seat-two { background: rgba(255, 165, 0, 0.12); border: 1px solid #FFA500; color: #FFA500; }
+
+        input[type="number"] {
+            padding: 4px 2px;
+            font-size: 14px;
+            width: 42px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #fff;
+            text-align: center;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .btn-analyze {
+            width: 100%;
+            padding: 9px;
+            font-size: 14px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .btn-analyze:active { background-color: #3e8e41; }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h2>
-            夢想音樂節 - <span style="color: #FF4C4C;">全場座位雷達 (1~43排)</span>
-            <div style="font-size: 15px; color: #f39c12; font-weight: normal; margin-top: 10px;">
-                (※ 已依現場空拍實景校正為 7 區塊無中走道配置，實際細節仍以現場為準)
+    <div class="top-bar">
+        <div class="top-header">
+            <h2>夢想音樂節 <span style="color: #FF4C4C;">座位雷達</span></h2>
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="stepZoom(0.8)">－</button>
+                <button class="zoom-btn" onclick="stepZoom(1.25)">＋</button>
+                <button class="zoom-btn primary" onclick="fitOverview(true)">全景</button>
+                <a href="https://iamrita5623.github.io/2026-OPEN-DREAM-WORLD/3d" target="_blank" rel="noopener noreferrer" class="zoom-btn btn-3d">🧊 3D視野</a>
             </div>
-        </h2>
-        
-        <div class="search-box">
-            <select id="layoutSelect" onchange="buildMap()">
-                <option value="live7">1. 現場實景 7 區塊排法 (每區12席/無中走道)</option>
-                <option value="decreasing">2. 預估遞減排法 (15-14-13-12)</option>
-            </select>
-            
-            <div class="toggle-group">
+        </div>
+        <div class="legend">
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #e0e0e0;"></div>
+                <div class="color-box" style="background-color: #e8d4ff; margin-left: -2px;"></div>
+                共同開賣(21~88)
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #ffb3ba;"></div>
+                12/4加開(13~20, 89~95)
+            </div>
+            <div class="legend-item">
+                <div class="color-box" style="background-color: #444444;"></div>
+                未售(1~12, 96~108)
+            </div>
+        </div>
+    </div>
+
+    <!-- 可自由雙指縮放與單指拖曳的地圖視口 -->
+    <div class="map-viewport" id="mapViewport">
+        <div class="map-canvas" id="mapCanvas">
+            <div class="seat-map" id="seatMap"></div>
+        </div>
+    </div>
+
+    <!-- 底部固定寬度抽屜（可上拉展開 / 下拉收合） -->
+    <div class="bottom-dock" id="bottomDock">
+        <div class="dock-handle-area" id="dockHandle">
+            <div class="handle-bar"></div>
+            <div class="dock-header-row">
+                <div class="dock-title" id="dockTitle">🔍 查詢 / 比較座位（可上拉或點地圖）</div>
+                <button class="dock-toggle-btn" id="dockToggleBtn" type="button">收合 ▼</button>
+            </div>
+        </div>
+
+        <!-- 收合時才顯示的單行摘要（點擊直接定位該座位） -->
+        <div class="peek-summary" id="peekSummary"></div>
+
+        <!-- 展開後的詳細結果與輸入區 -->
+        <div class="dock-body">
+            <div id="resultArea"></div>
+
+            <div class="controls-row">
+                <select id="layoutSelect" onchange="buildMap()">
+                    <option value="live7">實景 7 區塊 (每區12席/無中走道)</option>
+                    <option value="decreasing">預估遞減排法 (15-14-13-12)</option>
+                </select>
                 <label class="toggle-btn">
-                    <input type="checkbox" id="hideUnsoldCheckbox" onchange="buildMap()" checked> 隱藏尚未販售區域
+                    <input type="checkbox" id="hideUnsoldCheckbox" onchange="buildMap()" checked> 隱藏未售
                 </label>
                 <label class="toggle-btn">
-                    <input type="checkbox" id="compareCheckbox" onchange="toggleCompare()"> 比較第二個座位
+                    <input type="checkbox" id="compareCheckbox" onchange="toggleCompare()"> 比較兩席
                 </label>
             </div>
-            
-            <div class="input-group">
+
+            <div class="input-row">
                 <div class="seat-box seat-one">
-                    🟦 座位 1：第 <input type="number" id="rowA" min="1" max="43"> 排 <input type="number" id="seatA" min="1" max="108"> 號
+                    🟦 <input type="number" id="rowA" min="1" max="44" placeholder="排">排 <input type="number" id="seatA" min="1" max="108" placeholder="號">號
                 </div>
                 <div class="seat-box seat-two" id="compareBox" style="display: none;">
-                    🟧 座位 2：第 <input type="number" id="rowB" min="1" max="43"> 排 <input type="number" id="seatB" min="1" max="108"> 號
+                    🟧 <input type="number" id="rowB" min="1" max="44" placeholder="排">排 <input type="number" id="seatB" min="1" max="108" placeholder="號">號
                 </div>
             </div>
-            
-            <button onclick="analyzeSeats()">分析座位</button>
-            
-            <div id="resultBox"></div>
-        </div>
-    </div>
 
-    <div class="legend">
-        <div class="legend-item">
-            <div class="color-box" style="background-color: #e0e0e0;"></div>
-            <div class="color-box" style="background-color: #e8d4ff; margin-left: -2px;"></div>
-            共同開賣區域 (21~88)
+            <button class="btn-analyze" onclick="analyzeSeats()">分析座位</button>
         </div>
-        <div class="legend-item">
-            <div class="color-box" style="background-color: #ffb3ba;"></div>
-            12/4 加開區域 (13~20, 89~95)
-        </div>
-        <div class="legend-item">
-            <div class="color-box" style="background-color: #444444;"></div>
-            尚未販售區域 (1~12, 96~108)
-        </div>
-    </div>
-
-    <div class="map-container">
-        <div class="seat-map" id="seatMap"></div>
     </div>
 
     <script>
-        const totalRows = 43;
-        const totalSeats = 108;
+        const totalRows = 44;
+        let nextCompareSlot = 1;
+
+        // 地圖縮放與平移狀態
+        let mapScale = 1;
+        let minScale = 0.2;
+        const maxScale = 2.6;
+        let panX = 0;
+        let panY = 0;
+        let isDragging = false;
+        let hasMoved = false;
+
+        const viewport = document.getElementById('mapViewport');
+        const canvas = document.getElementById('mapCanvas');
+        const dock = document.getElementById('bottomDock');
+        const dockHandle = document.getElementById('dockHandle');
+
+        function applyTransform(animate = false) {
+            canvas.style.transition = animate ? 'transform 0.28s ease-out' : 'none';
+            canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${mapScale})`;
+        }
+
+        function fitOverview(animate = false) {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const cw = canvas.scrollWidth;
+            const ch = canvas.scrollHeight;
+            if (!cw || !ch) return;
+
+            const scaleX = (vw - 8) / cw;
+            const scaleY = (vh - 60) / ch;
+            mapScale = Math.min(scaleX, scaleY, 1);
+            minScale = Math.min(mapScale * 0.85, 0.2);
+
+            panX = (vw - cw * mapScale) / 2;
+            panY = 8;
+            applyTransform(animate);
+        }
+
+        function stepZoom(factor) {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const cx = vw / 2;
+            const cy = vh / 2;
+            const newScale = Math.min(maxScale, Math.max(minScale, mapScale * factor));
+            const ratio = newScale / mapScale;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            mapScale = newScale;
+            applyTransform(true);
+        }
+
+        function getElementCanvasCenter(el) {
+            const rectCanvas = canvas.getBoundingClientRect();
+            const rectEl = el.getBoundingClientRect();
+            return {
+                x: (rectEl.left - rectCanvas.left + rectEl.width / 2) / mapScale,
+                y: (rectEl.top - rectCanvas.top + rectEl.height / 2) / mapScale
+            };
+        }
+
+        function focusOnSeat(el, targetScale = 1.1) {
+            if (!el) return;
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight - 95;
+            const pt = getElementCanvasCenter(el);
+
+            mapScale = Math.max(mapScale, targetScale);
+            panX = vw / 2 - pt.x * mapScale;
+            panY = vh / 2 - pt.y * mapScale;
+            applyTransform(true);
+        }
+
+        function focusOnTwoSeats(el1, el2) {
+            if (!el1 || !el2) return;
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight - 100;
+            const p1 = getElementCanvasCenter(el1);
+            const p2 = getElementCanvasCenter(el2);
+
+            const minX = Math.min(p1.x, p2.x);
+            const maxX = Math.max(p1.x, p2.x);
+            const minY = Math.min(p1.y, p2.y);
+            const maxY = Math.max(p1.y, p2.y);
+
+            const padX = 110;
+            const padY = 110;
+            const boxW = (maxX - minX) + padX * 2;
+            const boxH = (maxY - minY) + padY * 2;
+
+            const scaleX = vw / boxW;
+            const scaleY = vh / boxH;
+            const newScale = Math.max(minScale, Math.min(scaleX, scaleY, 1.2));
+
+            const midX = (minX + maxX) / 2;
+            const midY = (minY + maxY) / 2;
+
+            mapScale = newScale;
+            panX = vw / 2 - midX * mapScale;
+            panY = vh / 2 - midY * mapScale;
+            applyTransform(true);
+        }
+
+        // 觸控單指拖曳 + 雙指縮放
+        let activePointers = new Map();
+        let lastPinchDist = null;
+        let lastCenter = null;
+        let pointerDownPos = null;
+
+        viewport.addEventListener('pointerdown', (e) => {
+            viewport.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointers.size === 1) {
+                isDragging = true;
+                hasMoved = false;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                lastCenter = { x: e.clientX, y: e.clientY };
+            } else if (activePointers.size === 2) {
+                isDragging = false;
+                hasMoved = true;
+                const pts = Array.from(activePointers.values());
+                lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                lastCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+            }
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activePointers.size === 1 && isDragging) {
+                const dx = e.clientX - lastCenter.x;
+                const dy = e.clientY - lastCenter.y;
+                if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) {
+                    hasMoved = true;
+                }
+                panX += dx;
+                panY += dy;
+                lastCenter = { x: e.clientX, y: e.clientY };
+                applyTransform(false);
+            } else if (activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+                if (lastPinchDist && dist > 0) {
+                    const vRect = viewport.getBoundingClientRect();
+                    const cx = center.x - vRect.left;
+                    const cy = center.y - vRect.top;
+                    const newScale = Math.min(maxScale, Math.max(minScale, mapScale * (dist / lastPinchDist)));
+                    const ratio = newScale / mapScale;
+                    panX = cx - (cx - panX) * ratio + (center.x - lastCenter.x);
+                    panY = cy - (cy - panY) * ratio + (center.y - lastCenter.y);
+                    mapScale = newScale;
+                    applyTransform(false);
+                }
+                lastPinchDist = dist;
+                lastCenter = center;
+            }
+        });
+
+        function handlePointerUp(e) {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) lastPinchDist = null;
+            if (activePointers.size === 1) {
+                const pt = Array.from(activePointers.values())[0];
+                lastCenter = { x: pt.x, y: pt.y };
+                isDragging = true;
+            } else {
+                isDragging = false;
+            }
+        }
+        viewport.addEventListener('pointerup', handlePointerUp);
+        viewport.addEventListener('pointercancel', handlePointerUp);
+
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const vRect = viewport.getBoundingClientRect();
+            const cx = e.clientX - vRect.left;
+            const cy = e.clientY - vRect.top;
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
+            const newScale = Math.min(maxScale, Math.max(minScale, mapScale * factor));
+            const ratio = newScale / mapScale;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            mapScale = newScale;
+            applyTransform(false);
+        }, { passive: false });
+
+        function setDockCollapsed(collapsed) {
+            dock.classList.toggle('collapsed', collapsed);
+            document.getElementById('dockToggleBtn').innerText = collapsed ? '展開 ▲' : '收合 ▼';
+        }
+
+        let dockTouchStartY = null;
+        dockHandle.addEventListener('pointerdown', (e) => {
+            dockTouchStartY = e.clientY;
+        });
+        dockHandle.addEventListener('pointerup', (e) => {
+            if (dockTouchStartY === null) return;
+            const dy = e.clientY - dockTouchStartY;
+            dockTouchStartY = null;
+            if (dy < -20) setDockCollapsed(false);
+            else if (dy > 20) setDockCollapsed(true);
+            else setDockCollapsed(!dock.classList.contains('collapsed'));
+        });
 
         function getLayoutConfig(layout) {
             if (layout === 'live7') {
@@ -141,7 +675,11 @@
 
         function toggleCompare() {
             const isChecked = document.getElementById('compareCheckbox').checked;
-            document.getElementById('compareBox').style.display = isChecked ? 'block' : 'none';
+            document.getElementById('compareBox').style.display = isChecked ? 'flex' : 'none';
+            nextCompareSlot = 1;
+            document.getElementById('dockTitle').innerText = isChecked
+                ? '📊 比較模式：點地圖選 🟦座位1 與 🟧座位2'
+                : '🔍 查詢 / 比較座位（可上拉或點地圖）';
         }
 
         function getBlockWidth(start, end, config) {
@@ -166,6 +704,36 @@
             return m;
         }
 
+        function handleSeatClick(r, s) {
+            if (hasMoved) return;
+            const isCompare = document.getElementById('compareCheckbox').checked;
+
+            if (!isCompare) {
+                document.getElementById('rowA').value = r;
+                document.getElementById('seatA').value = s;
+                analyzeSeats(false);
+            } else {
+                if (nextCompareSlot === 1) {
+                    document.getElementById('rowA').value = r;
+                    document.getElementById('seatA').value = s;
+                    nextCompareSlot = 2;
+                    if (document.getElementById('rowB').value && document.getElementById('seatB').value) {
+                        analyzeSeats(true);
+                    } else {
+                        document.querySelectorAll('.highlight-one').forEach(el => el.classList.remove('highlight-one'));
+                        const el = document.getElementById(`seat-${r}-${s}`);
+                        if (el) el.classList.add('highlight-one');
+                        document.getElementById('dockTitle').innerText = `✅ 已選 🟦${r}排${s}號，請再點地圖選 🟧座位2`;
+                    }
+                } else {
+                    document.getElementById('rowB').value = r;
+                    document.getElementById('seatB').value = s;
+                    nextCompareSlot = 1;
+                    analyzeSeats(true);
+                }
+            }
+        }
+
         function buildMap() {
             const layout = document.getElementById('layoutSelect').value;
             const config = getLayoutConfig(layout);
@@ -173,12 +741,12 @@
             const mapDiv = document.getElementById('seatMap');
             mapDiv.innerHTML = '';
             mapDiv.classList.toggle('has-overhang', hideUnsold);
-            document.getElementById('resultBox').style.display = 'none';
+            document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('peekSummary').classList.remove('has-data');
 
             const minSeat = hideUnsold ? 13 : 1;
             const maxSeat = hideUnsold ? 95 : 108;
 
-            // 左右轉播螢幕超出座位區外側 (對應空拍實景)
             let baseConfigs = [
                 {type: 'empty', range: [1, 8]},
                 {type: 'led-left', range: [9, 28]},
@@ -195,21 +763,21 @@
                 if (s <= e) stageConfigs.push({type: c.type, range: [s, e]});
             });
 
-            let stageHtml = '<div class="row" style="margin-bottom: 25px; font-weight: bold; text-align: center; line-height: 30px; font-size: 14px;">';
+            let stageHtml = '<div class="row" style="margin-bottom: 20px; font-weight: bold; text-align: center; line-height: 28px; font-size: 13px;">';
             stageHtml += '<div class="row-label">舞台區</div>';
             stageConfigs.forEach(c => {
                 let w = getBlockWidth(c.range[0], c.range[1], config);
                 let m = getMarginAfter(c.range[1], config, maxSeat);
                 if (c.type === 'empty') {
-                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px;"></div>`;
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; flex-shrink: 0;"></div>`;
                 } else if (c.type === 'led-left') {
-                    let overhang = hideUnsold ? 45 : 0;
-                    stageHtml += `<div style="width: ${w + overhang}px; margin-left: -${overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
+                    let overhang = hideUnsold ? 44 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-left: -${overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2; flex-shrink: 0;">轉播螢幕</div>`;
                 } else if (c.type === 'led-right') {
-                    let overhang = hideUnsold ? 45 : 0;
-                    stageHtml += `<div style="width: ${w + overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2;">轉播螢幕</div>`;
+                    let overhang = hideUnsold ? 44 : 0;
+                    stageHtml += `<div style="width: ${w + overhang}px; margin-right: ${m}px; background-color: #4a90e2; color: #fff; border-radius: 4px; box-shadow: 0 0 10px #4a90e2; flex-shrink: 0;">轉播螢幕</div>`;
                 } else if (c.type === 'main') {
-                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12;">主舞台</div>`;
+                    stageHtml += `<div style="width: ${w}px; margin-right: ${m}px; background-color: #f39c12; color: #fff; border-radius: 4px; box-shadow: 0 0 15px #f39c12; flex-shrink: 0;">主舞台</div>`;
                 }
             });
             stageHtml += '</div>';
@@ -219,14 +787,14 @@
                 if (r === 25) {
                     let divider = document.createElement('div');
                     divider.className = 'zone-divider';
-                    divider.innerHTML = '<span style="color:#e8d4ff; font-size:15px;">⬇️ 護欄分隔走道 ｜ 下方為 搖滾區 ($2999) 第 25~43 排 ⬇️</span>';
+                    divider.innerHTML = '<span style="color:#e8d4ff; font-size:14px;">⬇️ 護欄分隔走道 ｜ 下方為 搖滾區 ($2999) 第 25~44 排 ⬇️</span>';
                     mapDiv.appendChild(divider);
                 }
 
                 let rowDiv = document.createElement('div');
                 rowDiv.className = 'row';
-                if (config.horizontalAisles.includes(r - 1) && r !== 25) rowDiv.style.marginTop = '20px';
-                
+                if (config.horizontalAisles.includes(r - 1) && r !== 25) rowDiv.style.marginTop = '18px';
+
                 let label = document.createElement('div');
                 label.className = 'row-label';
                 label.innerText = `第 ${r} 排`;
@@ -247,15 +815,18 @@
                     seatDiv.id = `seat-${r}-${s}`;
                     seatDiv.innerText = s;
                     seatDiv.style.marginRight = getMarginAfter(s, config, maxSeat) + 'px';
+                    seatDiv.addEventListener('click', () => handleSeatClick(r, s));
                     rowDiv.appendChild(seatDiv);
                 }
                 mapDiv.appendChild(rowDiv);
             }
+
+            requestAnimationFrame(() => fitOverview(false));
         }
 
         function getSeatStats(r, s, layout) {
             const config = getLayoutConfig(layout);
-            
+
             let y = 3 + (r - 1) * 0.9;
             if (layout === 'live7') {
                 if (r > 24) y += 3.5;
@@ -284,16 +855,16 @@
             let distance = Math.sqrt(x * x + y * y);
             let angle = Math.atan(x / y) * (180 / Math.PI);
             let isMainStage = (s >= 40 && s <= 68);
-            
-            let scoreDist = Math.max(0, 100 - (distance / 50) * 60); 
+
+            let scoreDist = Math.max(0, 100 - (distance / 50) * 60);
             let scoreAngle = Math.max(0, 100 - (angle / 60) * 55);
             if (isMainStage) scoreAngle = Math.min(100, scoreAngle + 12);
-            
+
             let minScore = Math.min(scoreDist, scoreAngle);
             let maxScore = Math.max(scoreDist, scoreAngle);
             let final100 = Math.round((minScore * 0.7) + (maxScore * 0.3));
-            final100 = Math.min(100, Math.max(0, final100)); 
-            
+            final100 = Math.min(100, Math.max(0, final100));
+
             let powerColor = "#00FF00";
             if (final100 >= 85) powerColor = "#FFD700";
             else if (final100 >= 75) powerColor = "#00FFFF";
@@ -301,70 +872,55 @@
             else if (final100 >= 45) powerColor = "#FFA500";
             else powerColor = "#FF4C4C";
 
-            let distComment = "";
-            if (distance <= 8) distComment = "極致貼臉，連汗珠都清晰可見。";
-            else if (distance <= 14) distComment = "黃金距離，輕鬆看清全身舞蹈張力。";
-            else if (distance <= 20) distComment = "整體感佳，拍特寫稍需變焦。";
-            else if (distance <= 26) distComment = "距離適中，可帶輕型望遠鏡。";
-            else if (distance <= 32) distComment = "五官開始模糊，建議使用專業望遠鏡。";
-            else if (distance <= 38) distComment = "中後段，需部分依賴大螢幕轉播。";
-            else if (distance <= 44) distComment = "距離遙遠，強烈建議攜帶大砲鏡頭輔助。";
-            else distComment = "極遠氣氛區，基本仰賴大螢幕與現場音響。";
-
-            let angleComment = "";
-            if (isMainStage) {
-                if (angle <= 7) angleComment = "絕對C位，帝王正視角。";
-                else if (angle <= 15) angleComment = "正對主舞台，幾乎不需轉頭。";
-                else angleComment = "主舞台前方，視野流暢無遮擋。";
-            } else {
-                if (angle <= 12) angleComment = "微小偏角，視角極度舒適。";
-                else if (angle <= 20) angleComment = "輕微斜角，稍稍轉頭即可。";
-                else if (angle <= 28) angleComment = "中度偏角，不影響整體舞台。";
-                else if (angle <= 35) angleComment = "明顯斜視，需仰賴轉播螢幕。";
-                else if (angle <= 42) angleComment = "斜度大，側邊轉播大螢幕就在正前方。";
-                else angleComment = "嚴重側偏邊疆，主要觀看側邊大螢幕。";
-            }
+            let shortNote = "";
+            if (distance <= 14 && isMainStage) shortNote = "黃金距離＋正對主舞台，無敵視野。";
+            else if (distance <= 20) shortNote = isMainStage ? "中前排正視角，整體感極佳。" : "距離近但微斜，兼顧舞台與螢幕。";
+            else if (distance <= 32) shortNote = isMainStage ? "中段正視角，建議帶輕型望遠鏡。" : "中段偏角，建議搭配轉播螢幕。";
+            else shortNote = isMainStage ? "後段正中，建議望遠鏡或看大螢幕。" : "後段側區，主要看側邊轉播螢幕。";
 
             let finalRank = ""; let rankColor = "";
-            if (final100 >= 85) { finalRank = "SSS 級【天選神位】"; rankColor = "#FFD700"; }
-            else if (final100 >= 75) { finalRank = "SS 級【完美沉浸】"; rankColor = "#FF8C00"; }
-            else if (final100 >= 65) { finalRank = "S 級【優質視野】"; rankColor = "#1E90FF"; }
-            else if (final100 >= 55) { finalRank = "A 級【舒適觀影】"; rankColor = "#32CD32"; }
-            else if (final100 >= 45) { finalRank = "B 級【輔助出動】"; rankColor = "#9370DB"; }
-            else if (final100 >= 35) { finalRank = "C 級【大螢幕依賴】"; rankColor = "#A0522D"; }
-            else { finalRank = "D 級【邊疆氣氛組】"; rankColor = "#444444"; }
+            if (final100 >= 85) { finalRank = "SSS 天選神位"; rankColor = "#FFD700"; }
+            else if (final100 >= 75) { finalRank = "SS 完美沉浸"; rankColor = "#FF8C00"; }
+            else if (final100 >= 65) { finalRank = "S 優質視野"; rankColor = "#1E90FF"; }
+            else if (final100 >= 55) { finalRank = "A 舒適觀影"; rankColor = "#32CD32"; }
+            else if (final100 >= 45) { finalRank = "B 輔助出動"; rankColor = "#9370DB"; }
+            else if (final100 >= 35) { finalRank = "C 螢幕依賴"; rankColor = "#A0522D"; }
+            else { finalRank = "D 邊疆氣氛"; rankColor = "#444444"; }
 
-            return { r, s, distance, angle, final100, powerColor, distComment, angleComment, finalRank, rankColor };
+            return { r, s, distance, angle, final100, powerColor, shortNote, finalRank, rankColor };
         }
 
-        function generateCardHtml(stats, colorClass, title) {
+        function generateMiniCard(stats, colorClass, icon) {
             let titleColor = colorClass === 'card-one' ? '#00BFFF' : '#FFA500';
-            let textColor = (stats.final100 >= 85) ? '#000' : '#fff'; 
+            let textColor = (stats.final100 >= 85) ? '#000' : '#fff';
+            let zoneTag = stats.r <= 24 ? '超搖' : '搖滾';
             return `
-                <div class="result-card ${colorClass}">
-                    <div style="font-size: 16px; margin-bottom: 5px; color:#ccc;">${title}：<span style="color:${titleColor}; font-weight:bold; font-size:18px;">第 ${stats.r} 排, 第 ${stats.s} 號</span></div>
-                    <div class="score-display" style="color: ${stats.powerColor};">✨ 推薦評分：${stats.final100} 分</div>
-                    <div class='final-rank' style='background:${stats.rankColor}; color:${textColor};'>綜合評級：${stats.finalRank}</div>
-                    <hr style="border-color: #444; margin: 12px 0;">
-                    <span class="advice-item"><span class="tag">距離 ${stats.distance.toFixed(1)}m</span> <span style="color:#fff;">${stats.distComment}</span></span>
-                    <span class="advice-item"><span class="tag">偏角 ${stats.angle.toFixed(1)}°</span> <span style="color:#fff;">${stats.angleComment}</span></span>
+                <div class="mini-card ${colorClass}">
+                    <div class="mc-pos" style="color:${titleColor};">${icon} ${zoneTag} ${stats.r}排 ${stats.s}號</div>
+                    <div class="mc-score-row">
+                        <span class="mc-score" style="color:${stats.powerColor};">${stats.final100}分</span>
+                        <span class="mc-rank" style="background:${stats.rankColor}; color:${textColor};">${stats.finalRank}</span>
+                    </div>
+                    <div class="mc-metrics">
+                        <span class="mc-tag">📏 ${stats.distance.toFixed(1)}m</span>
+                        <span class="mc-tag">📐 ${stats.angle.toFixed(1)}°</span>
+                    </div>
+                    <div class="mc-note">${stats.shortNote}</div>
                 </div>
             `;
         }
 
-        function analyzeSeats() {
+        function analyzeSeats(autoFocus = true) {
             document.querySelectorAll('.highlight-one, .highlight-two').forEach(el => {
-                el.classList.remove('highlight-one'); el.classList.remove('highlight-two');
+                el.classList.remove('highlight-one');
+                el.classList.remove('highlight-two');
             });
-            const resultBox = document.getElementById('resultBox');
-            resultBox.style.display = 'none';
 
             const layout = document.getElementById('layoutSelect').value;
             const isCompare = document.getElementById('compareCheckbox').checked;
-            
+
             let r1 = document.getElementById('rowA').value;
             let s1 = document.getElementById('seatA').value;
-
             if (!r1 || !s1) { alert("請輸入「座位 1」的排數與號碼！"); return; }
 
             let s1_val = parseInt(s1);
@@ -382,15 +938,29 @@
             }
 
             let target1 = document.getElementById(`seat-${r1}-${s1_val}`);
-            if (!target1) { alert("找不到 座位 1！請確認範圍 (1-43排, 1-108號)。"); return; }
-            
+            if (!target1) { alert("找不到 座位 1！請確認範圍 (1-44排, 1-108號)。"); return; }
+
             target1.classList.add('highlight-one');
             let stats1 = getSeatStats(parseInt(r1), s1_val, layout);
 
+            const resultArea = document.getElementById('resultArea');
+            const peekSummary = document.getElementById('peekSummary');
+            const dockTitle = document.getElementById('dockTitle');
+
             if (!isCompare) {
-                target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                resultBox.innerHTML = `<div class="compare-container" style="justify-content: center;">` + generateCardHtml(stats1, 'card-one', '🟦 查詢座位') + `</div>`;
-                resultBox.style.display = 'block';
+                dockTitle.innerText = `📊 第 ${stats1.r} 排 ${stats1.s} 號（上拉看詳情 / 重查）`;
+                resultArea.innerHTML = `<div class="compare-grid">${generateMiniCard(stats1, 'card-one', '🟦')}</div>`;
+                resultArea.style.display = 'block';
+
+                peekSummary.innerHTML = `
+                    <div class="peek-pill p1" onclick="focusOnSeat(document.getElementById('seat-${stats1.r}-${stats1.s}'), 1.15)">
+                        <span class="peek-pos">🟦 ${stats1.r}排${stats1.s}號 · ${stats1.distance.toFixed(1)}m</span>
+                        <span class="peek-score" style="color:${stats1.powerColor};">${stats1.final100}分</span>
+                    </div>
+                `;
+                peekSummary.classList.add('has-data');
+                setDockCollapsed(true);
+                if (autoFocus) focusOnSeat(target1, 1.1);
                 return;
             }
 
@@ -398,24 +968,40 @@
             if (!r2 || !s2_val) { alert("請輸入「座位 2」的排數與號碼！"); return; }
 
             let target2 = document.getElementById(`seat-${r2}-${s2_val}`);
-            if (!target2) { alert("找不到 座位 2！請確認範圍 (1-43排, 1-108號)。"); return; }
-            
+            if (!target2) { alert("找不到 座位 2！請確認範圍 (1-44排, 1-108號)。"); return; }
+
             target2.classList.add('highlight-two');
             let stats2 = getSeatStats(parseInt(r2), s2_val, layout);
 
-            target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            let diff = stats1.final100 - stats2.final100;
+            let winnerText = diff > 0 ? `🟦 勝 (+${diff}分)` : (diff < 0 ? `🟧 勝 (+${Math.abs(diff)}分)` : '🤝 平手');
+            dockTitle.innerText = `📊 PK：${winnerText}（點下方標籤可單獨定位）`;
 
-            resultBox.innerHTML = `
-                <div style="font-size:18px; font-weight:bold; color:#ccc; margin-bottom: 5px;">📊 座位分析比較</div>
-                <div class="compare-container">
-                    ${generateCardHtml(stats1, 'card-one', '🟦 座位 1')}
-                    ${generateCardHtml(stats2, 'card-two', '🟧 座位 2')}
+            resultArea.innerHTML = `
+                <div class="compare-grid">
+                    ${generateMiniCard(stats1, 'card-one', '🟦')}
+                    ${generateMiniCard(stats2, 'card-two', '🟧')}
                 </div>
             `;
-            resultBox.style.display = 'block';
+            resultArea.style.display = 'block';
+
+            peekSummary.innerHTML = `
+                <div class="peek-pill p1" onclick="focusOnSeat(document.getElementById('seat-${stats1.r}-${stats1.s}'), 1.15)">
+                    <span class="peek-pos">🟦 ${stats1.r}排${stats1.s}號</span>
+                    <span class="peek-score" style="color:${stats1.powerColor};">${stats1.final100}分</span>
+                </div>
+                <div class="peek-pill p2" onclick="focusOnSeat(document.getElementById('seat-${stats2.r}-${stats2.s}'), 1.15)">
+                    <span class="peek-pos">🟧 ${stats2.r}排${stats2.s}號</span>
+                    <span class="peek-score" style="color:${stats2.powerColor};">${stats2.final100}分</span>
+                </div>
+            `;
+            peekSummary.classList.add('has-data');
+            setDockCollapsed(true);
+            if (autoFocus) focusOnTwoSeats(target1, target2);
         }
 
         window.onload = buildMap;
+        window.onresize = () => fitOverview(false);
     </script>
 </body>
 </html>
