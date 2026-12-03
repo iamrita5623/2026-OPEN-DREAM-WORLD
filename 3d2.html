@@ -11,7 +11,7 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            overflow: hidden; /* 鎖定外層，讓底欄永遠固定寬度，縮放交給地圖畫布 */
+            overflow: hidden;
             font-family: 'Helvetica Neue', Arial, sans-serif;
             background-color: #121212;
             color: #fff;
@@ -76,7 +76,7 @@
             position: relative;
             overflow: hidden;
             background: #161616;
-            touch-action: none; /* 交給 JS 處理單指拖曳與雙指縮放 */
+            touch-action: none;
             cursor: grab;
         }
         .map-viewport:active { cursor: grabbing; }
@@ -368,7 +368,7 @@
             <div class="zoom-controls">
                 <button class="zoom-btn" onclick="stepZoom(0.8)">－</button>
                 <button class="zoom-btn" onclick="stepZoom(1.25)">＋</button>
-                <button class="zoom-btn primary" onclick="fitOverview()">全景</button>
+                <button class="zoom-btn primary" onclick="fitOverview(true)">全景</button>
             </div>
         </div>
         <div class="legend">
@@ -491,21 +491,58 @@
             applyTransform(true);
         }
 
-        // 將指定座位平滑置中並自動放大到清晰可視比例
+        // 取得元素在 canvas 原始未縮放座標系中的中心點
+        function getElementCanvasCenter(el) {
+            const rectCanvas = canvas.getBoundingClientRect();
+            const rectEl = el.getBoundingClientRect();
+            return {
+                x: (rectEl.left - rectCanvas.left + rectEl.width / 2) / mapScale,
+                y: (rectEl.top - rectCanvas.top + rectEl.height / 2) / mapScale
+            };
+        }
+
+        // 單一座位置中放大
         function focusOnSeat(el, targetScale = 1.1) {
             if (!el) return;
             const vw = viewport.clientWidth;
-            const vh = viewport.clientHeight - 90; // 扣除底部收合列高度
-            const rectCanvas = canvas.getBoundingClientRect();
-            const rectEl = el.getBoundingClientRect();
-
-            // 算出元素相對於 canvas 原始座標的中心點
-            const elCenterX = (rectEl.left - rectCanvas.left + rectEl.width / 2) / mapScale;
-            const elCenterY = (rectEl.top - rectCanvas.top + rectEl.height / 2) / mapScale;
+            const vh = viewport.clientHeight - 95;
+            const pt = getElementCanvasCenter(el);
 
             mapScale = Math.max(mapScale, targetScale);
-            panX = vw / 2 - elCenterX * mapScale;
-            panY = vh / 2 - elCenterY * mapScale;
+            panX = vw / 2 - pt.x * mapScale;
+            panY = vh / 2 - pt.y * mapScale;
+            applyTransform(true);
+        }
+
+        // 雙座位自動縮放：同時框住兩個座位並置中
+        function focusOnTwoSeats(el1, el2) {
+            if (!el1 || !el2) return;
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight - 100; // 保留底部收合列高度
+            const p1 = getElementCanvasCenter(el1);
+            const p2 = getElementCanvasCenter(el2);
+
+            const minX = Math.min(p1.x, p2.x);
+            const maxX = Math.max(p1.x, p2.x);
+            const minY = Math.min(p1.y, p2.y);
+            const maxY = Math.max(p1.y, p2.y);
+
+            // 加上周圍留白，讓兩個座位不會貼在螢幕邊緣
+            const padX = 110;
+            const padY = 110;
+            const boxW = (maxX - minX) + padX * 2;
+            const boxH = (maxY - minY) + padY * 2;
+
+            const scaleX = vw / boxW;
+            const scaleY = vh / boxH;
+            const newScale = Math.max(minScale, Math.min(scaleX, scaleY, 1.2));
+
+            const midX = (minX + maxX) / 2;
+            const midY = (minY + maxY) / 2;
+
+            mapScale = newScale;
+            panX = vw / 2 - midX * mapScale;
+            panY = vh / 2 - midY * mapScale;
             applyTransform(true);
         }
 
@@ -610,9 +647,9 @@
             if (dockTouchStartY === null) return;
             const dy = e.clientY - dockTouchStartY;
             dockTouchStartY = null;
-            if (dy < -20) setDockCollapsed(false);      // 往上拉 -> 展開
-            else if (dy > 20) setDockCollapsed(true);   // 往下拉 -> 收合
-            else setDockCollapsed(!dock.classList.contains('collapsed')); // 點擊切換
+            if (dy < -20) setDockCollapsed(false);
+            else if (dy > 20) setDockCollapsed(true);
+            else setDockCollapsed(!dock.classList.contains('collapsed'));
         });
 
         function getLayoutConfig(layout) {
@@ -663,7 +700,7 @@
         }
 
         function handleSeatClick(r, s) {
-            if (hasMoved) return; // 避免拖曳地圖時誤觸座位
+            if (hasMoved) return;
             const isCompare = document.getElementById('compareCheckbox').checked;
 
             if (!isCompare) {
@@ -676,7 +713,7 @@
                     document.getElementById('seatA').value = s;
                     nextCompareSlot = 2;
                     if (document.getElementById('rowB').value && document.getElementById('seatB').value) {
-                        analyzeSeats(false);
+                        analyzeSeats(true);
                     } else {
                         document.querySelectorAll('.highlight-one').forEach(el => el.classList.remove('highlight-one'));
                         const el = document.getElementById(`seat-${r}-${s}`);
@@ -687,7 +724,7 @@
                     document.getElementById('rowB').value = r;
                     document.getElementById('seatB').value = s;
                     nextCompareSlot = 1;
-                    analyzeSeats(false);
+                    analyzeSeats(true);
                 }
             }
         }
@@ -917,7 +954,7 @@
                     </div>
                 `;
                 peekSummary.classList.add('has-data');
-                setDockCollapsed(true); // 自動收合，讓出地圖視野
+                setDockCollapsed(true);
                 if (autoFocus) focusOnSeat(target1, 1.1);
                 return;
             }
@@ -933,7 +970,7 @@
 
             let diff = stats1.final100 - stats2.final100;
             let winnerText = diff > 0 ? `🟦 勝 (+${diff}分)` : (diff < 0 ? `🟧 勝 (+${Math.abs(diff)}分)` : '🤝 平手');
-            dockTitle.innerText = `📊 PK：${winnerText}（點下方標籤可定位）`;
+            dockTitle.innerText = `📊 PK：${winnerText}（點下方標籤可單獨定位）`;
 
             resultArea.innerHTML = `
                 <div class="compare-grid">
@@ -954,8 +991,8 @@
                 </div>
             `;
             peekSummary.classList.add('has-data');
-            setDockCollapsed(true); // 自動收合，讓出地圖視野
-            if (autoFocus) focusOnSeat(target1, 1.05);
+            setDockCollapsed(true);
+            if (autoFocus) focusOnTwoSeats(target1, target2);
         }
 
         window.onload = buildMap;
