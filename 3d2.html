@@ -2,83 +2,94 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>夢想音樂節 - 全場座位雷達 (1~44排)</title>
     <style>
-        * { box-sizing: border-box; }
-        body {
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* 鎖定外層，讓底欄永遠固定寬度，縮放交給地圖畫布 */
             font-family: 'Helvetica Neue', Arial, sans-serif;
             background-color: #121212;
             color: #fff;
-            margin: 0;
-            padding: 12px 10px 260px 10px;
-            text-align: center;
+            display: flex;
+            flex-direction: column;
         }
 
-        /* 頂部精簡標題與圖例 */
+        /* 頂部固定列 */
         .top-bar {
-            width: 100%;
-            max-width: 720px;
-            margin: 0 auto 10px auto;
+            flex-shrink: 0;
+            background: #181818;
+            border-bottom: 1px solid #2e2e2e;
+            padding: 8px 12px;
+            z-index: 20;
         }
         .top-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
+            margin-bottom: 6px;
         }
         .top-header h2 {
             margin: 0;
-            font-size: 17px;
-            text-align: left;
-        }
-        .zoom-btn {
-            background: #2b4c7e;
-            color: #fff;
-            border: 1px solid #4a90e2;
-            border-radius: 6px;
-            padding: 6px 12px;
-            font-size: 13px;
-            font-weight: bold;
-            cursor: pointer;
+            font-size: 16px;
             white-space: nowrap;
         }
-        .zoom-btn.active {
-            background: #f39c12;
-            border-color: #f39c12;
-            color: #000;
+        .zoom-controls {
+            display: flex;
+            gap: 6px;
+        }
+        .zoom-btn {
+            background: #2c2c2c;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .zoom-btn:active { background: #444; }
+        .zoom-btn.primary {
+            background: #2b4c7e;
+            border-color: #4a90e2;
         }
 
         .legend {
             display: flex;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 8px 14px;
+            gap: 6px 12px;
             font-size: 11px;
-            background: #1e1e1e;
-            padding: 8px 10px;
-            border-radius: 8px;
+            color: #ccc;
         }
         .legend-item { display: flex; align-items: center; gap: 4px; }
-        .color-box { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+        .color-box { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
 
-        /* 座位地圖區 */
-        .map-wrapper {
-            width: 100%;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            background: #1e1e1e;
-            border-radius: 10px;
-            padding: 14px 10px;
-            text-align: left;
+        /* 獨立可自由雙指縮放＋拖曳的地圖視口 */
+        .map-viewport {
+            flex: 1;
             position: relative;
+            overflow: hidden;
+            background: #161616;
+            touch-action: none; /* 交給 JS 處理單指拖曳與雙指縮放 */
+            cursor: grab;
         }
-        .map-scale-box {
-            display: inline-block;
-            transform-origin: top left;
+        .map-viewport:active { cursor: grabbing; }
+
+        .map-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+            will-change: transform;
+            padding: 20px 24px 120px 24px;
         }
+
         .seat-map {
             display: inline-block;
             white-space: nowrap;
@@ -113,23 +124,34 @@
         .zone-new { background-color: #ffb3ba; color: #000; font-weight: bold; }
         .zone-gray { background-color: #444444; color: #999; }
 
+        /* 雷達脈衝發光定位 */
+        @keyframes pulseBlue {
+            0%   { box-shadow: 0 0 0 0 rgba(0, 191, 255, 0.95), 0 0 12px 4px #00BFFF; }
+            70%  { box-shadow: 0 0 0 14px rgba(0, 191, 255, 0), 0 0 16px 5px #00BFFF; }
+            100% { box-shadow: 0 0 0 0 rgba(0, 191, 255, 0), 0 0 12px 4px #00BFFF; }
+        }
+        @keyframes pulseOrange {
+            0%   { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0.95), 0 0 12px 4px #FFA500; }
+            70%  { box-shadow: 0 0 0 14px rgba(255, 165, 0, 0), 0 0 16px 5px #FFA500; }
+            100% { box-shadow: 0 0 0 0 rgba(255, 165, 0, 0), 0 0 12px 4px #FFA500; }
+        }
         .highlight-one {
-            box-shadow: 0 0 12px 4px #00BFFF;
             border: 2px solid #fff;
             transform: scale(1.35);
-            z-index: 10;
+            z-index: 20;
             background-color: #00BFFF;
             color: #000;
             font-weight: bold;
+            animation: pulseBlue 1.4s infinite;
         }
         .highlight-two {
-            box-shadow: 0 0 12px 4px #FFA500;
             border: 2px solid #fff;
             transform: scale(1.35);
-            z-index: 10;
+            z-index: 20;
             background-color: #FFA500;
             color: #000;
             font-weight: bold;
+            animation: pulseOrange 1.4s infinite;
         }
 
         .zone-divider {
@@ -141,27 +163,38 @@
             letter-spacing: 1px;
         }
 
-        /* 底部整合控制面板 (搜尋 + 比較 + 分數結果) */
+        /* 底部固定寬度、可上下拉動的抽屜面板 */
         .bottom-dock {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            background: rgba(24, 24, 24, 0.97);
-            border-top: 2px solid #444;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.75);
-            z-index: 1000;
-            backdrop-filter: blur(8px);
+            width: 100%;
+            background: rgba(24, 24, 24, 0.98);
+            border-top: 1px solid #444;
+            border-radius: 14px 14px 0 0;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.8);
+            z-index: 100;
+            transition: transform 0.22s ease;
         }
-        .dock-header {
+        .dock-handle-area {
+            padding: 8px 14px 6px 14px;
+            cursor: pointer;
+            user-select: none;
+            touch-action: none;
+        }
+        .handle-bar {
+            width: 38px;
+            height: 4px;
+            background: #666;
+            border-radius: 2px;
+            margin: 0 auto 6px auto;
+        }
+        .dock-header-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 9px 14px;
-            background: #252525;
-            cursor: pointer;
-            user-select: none;
-            border-bottom: 1px solid #333;
+            gap: 8px;
         }
         .dock-title {
             font-size: 13px;
@@ -172,25 +205,54 @@
             text-overflow: ellipsis;
         }
         .dock-toggle-btn {
-            background: #3a3a3a;
-            color: #fff;
+            background: #333;
+            color: #ddd;
             border: none;
-            border-radius: 4px;
-            padding: 4px 10px;
-            font-size: 12px;
+            border-radius: 5px;
+            padding: 3px 9px;
+            font-size: 11px;
             font-weight: bold;
             flex-shrink: 0;
         }
+
+        /* 收合時顯示的超精簡單行摘要 */
+        .peek-summary {
+            display: none;
+            padding: 0 12px 10px 12px;
+            gap: 6px;
+        }
+        .bottom-dock.collapsed .peek-summary.has-data {
+            display: flex;
+        }
+        .peek-pill {
+            flex: 1;
+            background: #2a2a2a;
+            border-radius: 6px;
+            padding: 6px 8px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            min-width: 0;
+        }
+        .peek-pill.p1 { border-left: 3px solid #00BFFF; }
+        .peek-pill.p2 { border-left: 3px solid #FFA500; }
+        .peek-pos { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .peek-score { font-weight: bold; margin-left: 4px; white-space: nowrap; }
+
+        /* 展開後的完整內容 */
         .dock-body {
-            padding: 10px 12px 14px 12px;
-            max-width: 720px;
+            padding: 4px 12px 14px 12px;
+            max-width: 680px;
             margin: 0 auto;
             max-height: 62vh;
             overflow-y: auto;
         }
-        .bottom-dock.collapsed .dock-body { display: none; }
+        .bottom-dock.collapsed .dock-body {
+            display: none;
+        }
 
-        /* 結果區 (左右並排) */
         #resultArea {
             display: none;
             margin-bottom: 10px;
@@ -200,7 +262,6 @@
         .compare-grid {
             display: flex;
             gap: 8px;
-            justify-content: center;
             text-align: left;
         }
         .mini-card {
@@ -220,10 +281,9 @@
         .mc-tag { background: #141414; padding: 2px 5px; border-radius: 4px; font-weight: bold; color: #fff; }
         .mc-note { font-size: 11px; color: #bbb; line-height: 1.3; }
 
-        /* 底部搜尋與控制列 */
         .controls-row {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             margin-bottom: 8px;
             align-items: center;
             flex-wrap: wrap;
@@ -237,7 +297,7 @@
             font-weight: bold;
             color: #000;
             flex: 1;
-            min-width: 160px;
+            min-width: 140px;
         }
         .toggle-btn {
             font-size: 12px;
@@ -246,23 +306,21 @@
             display: flex;
             align-items: center;
             background: #333;
-            padding: 6px 10px;
+            padding: 6px 9px;
             border-radius: 6px;
             user-select: none;
             white-space: nowrap;
         }
-        .toggle-btn input { width: 15px; height: 15px; margin-right: 5px; cursor: pointer; }
+        .toggle-btn input { width: 14px; height: 14px; margin-right: 4px; }
 
         .input-row {
             display: flex;
             gap: 6px;
             margin-bottom: 8px;
-            flex-wrap: wrap;
         }
         .seat-box {
             flex: 1;
-            min-width: 150px;
-            padding: 6px 8px;
+            padding: 6px 6px;
             border-radius: 6px;
             font-weight: bold;
             font-size: 12px;
@@ -278,7 +336,7 @@
         input[type="number"] {
             padding: 4px 2px;
             font-size: 14px;
-            width: 44px;
+            width: 42px;
             border: 1px solid #555;
             border-radius: 4px;
             background: #fff;
@@ -299,7 +357,7 @@
             font-weight: bold;
             letter-spacing: 1px;
         }
-        .btn-analyze:hover { background-color: #45a049; }
+        .btn-analyze:active { background-color: #3e8e41; }
     </style>
 </head>
 <body>
@@ -307,44 +365,53 @@
     <div class="top-bar">
         <div class="top-header">
             <h2>夢想音樂節 <span style="color: #FF4C4C;">座位雷達 (1~44排)</span></h2>
-            <button class="zoom-btn active" id="zoomBtn" onclick="toggleOverview()">🔍 切換放大細看</button>
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="stepZoom(0.8)">－</button>
+                <button class="zoom-btn" onclick="stepZoom(1.25)">＋</button>
+                <button class="zoom-btn primary" onclick="fitOverview()">全景</button>
+            </div>
         </div>
-
         <div class="legend">
             <div class="legend-item">
                 <div class="color-box" style="background-color: #e0e0e0;"></div>
                 <div class="color-box" style="background-color: #e8d4ff; margin-left: -2px;"></div>
-                共同開賣 (21~88)
+                共同開賣(21~88)
             </div>
             <div class="legend-item">
                 <div class="color-box" style="background-color: #ffb3ba;"></div>
-                12/4 加開 (13~20, 89~95)
+                12/4加開(13~20, 89~95)
             </div>
             <div class="legend-item">
                 <div class="color-box" style="background-color: #444444;"></div>
-                未販售 (1~12, 96~108)
+                未售(1~12, 96~108)
             </div>
         </div>
     </div>
 
-    <!-- 座位地圖 (支援全景縮放與1:1滑動) -->
-    <div class="map-wrapper" id="mapWrapper">
-        <div class="map-scale-box" id="mapScaleBox">
+    <!-- 可自由雙指縮放與單指拖曳的地圖視口 -->
+    <div class="map-viewport" id="mapViewport">
+        <div class="map-canvas" id="mapCanvas">
             <div class="seat-map" id="seatMap"></div>
         </div>
     </div>
 
-    <!-- 全部整合在底部的控制與結果面板 -->
+    <!-- 底部固定寬度抽屜（可上拉展開 / 下拉收合） -->
     <div class="bottom-dock" id="bottomDock">
-        <div class="dock-header" onclick="toggleDock()">
-            <div class="dock-title" id="dockTitle">🔍 查詢 / 比較座位（點地圖格子也能直接查）</div>
-            <button class="dock-toggle-btn" id="dockToggleBtn" type="button">收合 ▼</button>
+        <div class="dock-handle-area" id="dockHandle">
+            <div class="handle-bar"></div>
+            <div class="dock-header-row">
+                <div class="dock-title" id="dockTitle">🔍 查詢 / 比較座位（可上拉或點地圖）</div>
+                <button class="dock-toggle-btn" id="dockToggleBtn" type="button">收合 ▼</button>
+            </div>
         </div>
+
+        <!-- 收合時才顯示的單行摘要（點擊直接定位該座位） -->
+        <div class="peek-summary" id="peekSummary"></div>
+
+        <!-- 展開後的詳細結果與輸入區 -->
         <div class="dock-body">
-            <!-- 分數結果區 -->
             <div id="resultArea"></div>
 
-            <!-- 搜尋與設定區 -->
             <div class="controls-row">
                 <select id="layoutSelect" onchange="buildMap()">
                     <option value="live7">實景 7 區塊 (每區12席/無中走道)</option>
@@ -360,10 +427,10 @@
 
             <div class="input-row">
                 <div class="seat-box seat-one">
-                    🟦 <input type="number" id="rowA" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatA" min="1" max="108" placeholder="號"> 號
+                    🟦 <input type="number" id="rowA" min="1" max="44" placeholder="排">排 <input type="number" id="seatA" min="1" max="108" placeholder="號">號
                 </div>
                 <div class="seat-box seat-two" id="compareBox" style="display: none;">
-                    🟧 <input type="number" id="rowB" min="1" max="44" placeholder="排"> 排 <input type="number" id="seatB" min="1" max="108" placeholder="號"> 號
+                    🟧 <input type="number" id="rowB" min="1" max="44" placeholder="排">排 <input type="number" id="seatB" min="1" max="108" placeholder="號">號
                 </div>
             </div>
 
@@ -373,9 +440,180 @@
 
     <script>
         const totalRows = 44;
-        const totalSeats = 108;
         let nextCompareSlot = 1;
-        let isOverview = true; // 預設開啟全景概覽，一眼看完全場
+
+        // 地圖縮放與平移狀態
+        let mapScale = 1;
+        let minScale = 0.2;
+        const maxScale = 2.6;
+        let panX = 0;
+        let panY = 0;
+        let isDragging = false;
+        let hasMoved = false;
+
+        const viewport = document.getElementById('mapViewport');
+        const canvas = document.getElementById('mapCanvas');
+        const dock = document.getElementById('bottomDock');
+        const dockHandle = document.getElementById('dockHandle');
+
+        function applyTransform(animate = false) {
+            canvas.style.transition = animate ? 'transform 0.28s ease-out' : 'none';
+            canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${mapScale})`;
+        }
+
+        function fitOverview(animate = false) {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const cw = canvas.scrollWidth;
+            const ch = canvas.scrollHeight;
+            if (!cw || !ch) return;
+
+            const scaleX = (vw - 8) / cw;
+            const scaleY = (vh - 60) / ch;
+            mapScale = Math.min(scaleX, scaleY, 1);
+            minScale = Math.min(mapScale * 0.85, 0.2);
+
+            panX = (vw - cw * mapScale) / 2;
+            panY = 8;
+            applyTransform(animate);
+        }
+
+        function stepZoom(factor) {
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight;
+            const cx = vw / 2;
+            const cy = vh / 2;
+            const newScale = Math.min(maxScale, Math.max(minScale, mapScale * factor));
+            const ratio = newScale / mapScale;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            mapScale = newScale;
+            applyTransform(true);
+        }
+
+        // 將指定座位平滑置中並自動放大到清晰可視比例
+        function focusOnSeat(el, targetScale = 1.1) {
+            if (!el) return;
+            const vw = viewport.clientWidth;
+            const vh = viewport.clientHeight - 90; // 扣除底部收合列高度
+            const rectCanvas = canvas.getBoundingClientRect();
+            const rectEl = el.getBoundingClientRect();
+
+            // 算出元素相對於 canvas 原始座標的中心點
+            const elCenterX = (rectEl.left - rectCanvas.left + rectEl.width / 2) / mapScale;
+            const elCenterY = (rectEl.top - rectCanvas.top + rectEl.height / 2) / mapScale;
+
+            mapScale = Math.max(mapScale, targetScale);
+            panX = vw / 2 - elCenterX * mapScale;
+            panY = vh / 2 - elCenterY * mapScale;
+            applyTransform(true);
+        }
+
+        // 觸控單指拖曳 + 雙指縮放
+        let activePointers = new Map();
+        let lastPinchDist = null;
+        let lastCenter = null;
+        let pointerDownPos = null;
+
+        viewport.addEventListener('pointerdown', (e) => {
+            viewport.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (activePointers.size === 1) {
+                isDragging = true;
+                hasMoved = false;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                lastCenter = { x: e.clientX, y: e.clientY };
+            } else if (activePointers.size === 2) {
+                isDragging = false;
+                hasMoved = true;
+                const pts = Array.from(activePointers.values());
+                lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                lastCenter = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+            }
+        });
+
+        viewport.addEventListener('pointermove', (e) => {
+            if (!activePointers.has(e.pointerId)) return;
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activePointers.size === 1 && isDragging) {
+                const dx = e.clientX - lastCenter.x;
+                const dy = e.clientY - lastCenter.y;
+                if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) {
+                    hasMoved = true;
+                }
+                panX += dx;
+                panY += dy;
+                lastCenter = { x: e.clientX, y: e.clientY };
+                applyTransform(false);
+            } else if (activePointers.size === 2) {
+                const pts = Array.from(activePointers.values());
+                const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+                if (lastPinchDist && dist > 0) {
+                    const vRect = viewport.getBoundingClientRect();
+                    const cx = center.x - vRect.left;
+                    const cy = center.y - vRect.top;
+                    const newScale = Math.min(maxScale, Math.max(minScale, mapScale * (dist / lastPinchDist)));
+                    const ratio = newScale / mapScale;
+                    panX = cx - (cx - panX) * ratio + (center.x - lastCenter.x);
+                    panY = cy - (cy - panY) * ratio + (center.y - lastCenter.y);
+                    mapScale = newScale;
+                    applyTransform(false);
+                }
+                lastPinchDist = dist;
+                lastCenter = center;
+            }
+        });
+
+        function handlePointerUp(e) {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) lastPinchDist = null;
+            if (activePointers.size === 1) {
+                const pt = Array.from(activePointers.values())[0];
+                lastCenter = { x: pt.x, y: pt.y };
+                isDragging = true;
+            } else {
+                isDragging = false;
+            }
+        }
+        viewport.addEventListener('pointerup', handlePointerUp);
+        viewport.addEventListener('pointercancel', handlePointerUp);
+
+        // 電腦版滾輪縮放
+        viewport.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const vRect = viewport.getBoundingClientRect();
+            const cx = e.clientX - vRect.left;
+            const cy = e.clientY - vRect.top;
+            const factor = e.deltaY < 0 ? 1.12 : 0.88;
+            const newScale = Math.min(maxScale, Math.max(minScale, mapScale * factor));
+            const ratio = newScale / mapScale;
+            panX = cx - (cx - panX) * ratio;
+            panY = cy - (cy - panY) * ratio;
+            mapScale = newScale;
+            applyTransform(false);
+        }, { passive: false });
+
+        // 底部抽屜：支援點擊切換 ＋ 上下滑動手勢
+        function setDockCollapsed(collapsed) {
+            dock.classList.toggle('collapsed', collapsed);
+            document.getElementById('dockToggleBtn').innerText = collapsed ? '展開 ▲' : '收合 ▼';
+        }
+
+        let dockTouchStartY = null;
+        dockHandle.addEventListener('pointerdown', (e) => {
+            dockTouchStartY = e.clientY;
+        });
+        dockHandle.addEventListener('pointerup', (e) => {
+            if (dockTouchStartY === null) return;
+            const dy = e.clientY - dockTouchStartY;
+            dockTouchStartY = null;
+            if (dy < -20) setDockCollapsed(false);      // 往上拉 -> 展開
+            else if (dy > 20) setDockCollapsed(true);   // 往下拉 -> 收合
+            else setDockCollapsed(!dock.classList.contains('collapsed')); // 點擊切換
+        });
 
         function getLayoutConfig(layout) {
             if (layout === 'live7') {
@@ -393,52 +631,13 @@
             }
         }
 
-        function toggleDock() {
-            const dock = document.getElementById('bottomDock');
-            dock.classList.toggle('collapsed');
-            document.getElementById('dockToggleBtn').innerText = dock.classList.contains('collapsed') ? '展開 ▲' : '收合 ▼';
-        }
-
-        function toggleOverview() {
-            isOverview = !isOverview;
-            applyMapScale();
-        }
-
-        function applyMapScale() {
-            const wrapper = document.getElementById('mapWrapper');
-            const scaleBox = document.getElementById('mapScaleBox');
-            const seatMap = document.getElementById('seatMap');
-            const btn = document.getElementById('zoomBtn');
-
-            scaleBox.style.transform = 'none';
-            scaleBox.style.height = 'auto';
-            scaleBox.style.width = 'auto';
-
-            if (isOverview) {
-                const availW = wrapper.clientWidth - 20;
-                const naturalW = seatMap.scrollWidth;
-                const naturalH = seatMap.scrollHeight;
-                if (naturalW > availW) {
-                    const scale = availW / naturalW;
-                    scaleBox.style.transform = `scale(${scale})`;
-                    scaleBox.style.width = `${naturalW * scale}px`;
-                    scaleBox.style.height = `${naturalH * scale}px`;
-                }
-                btn.innerText = '🔍 放大細看';
-                btn.classList.add('active');
-            } else {
-                btn.innerText = '🔭 全景概覽';
-                btn.classList.remove('active');
-            }
-        }
-
         function toggleCompare() {
             const isChecked = document.getElementById('compareCheckbox').checked;
             document.getElementById('compareBox').style.display = isChecked ? 'flex' : 'none';
             nextCompareSlot = 1;
             document.getElementById('dockTitle').innerText = isChecked
-                ? '📊 比較模式：點地圖依序選 🟦座位1 與 🟧座位2'
-                : '🔍 查詢 / 比較座位（點地圖格子也能直接查）';
+                ? '📊 比較模式：點地圖選 🟦座位1 與 🟧座位2'
+                : '🔍 查詢 / 比較座位（可上拉或點地圖）';
         }
 
         function getBlockWidth(start, end, config) {
@@ -464,10 +663,8 @@
         }
 
         function handleSeatClick(r, s) {
+            if (hasMoved) return; // 避免拖曳地圖時誤觸座位
             const isCompare = document.getElementById('compareCheckbox').checked;
-            const dock = document.getElementById('bottomDock');
-            dock.classList.remove('collapsed');
-            document.getElementById('dockToggleBtn').innerText = '收合 ▼';
 
             if (!isCompare) {
                 document.getElementById('rowA').value = r;
@@ -503,6 +700,7 @@
             mapDiv.innerHTML = '';
             mapDiv.classList.toggle('has-overhang', hideUnsold);
             document.getElementById('resultArea').style.display = 'none';
+            document.getElementById('peekSummary').classList.remove('has-data');
 
             const minSeat = hideUnsold ? 13 : 1;
             const maxSeat = hideUnsold ? 95 : 108;
@@ -575,13 +773,13 @@
                     seatDiv.id = `seat-${r}-${s}`;
                     seatDiv.innerText = s;
                     seatDiv.style.marginRight = getMarginAfter(s, config, maxSeat) + 'px';
-                    seatDiv.onclick = () => handleSeatClick(r, s);
+                    seatDiv.addEventListener('click', () => handleSeatClick(r, s));
                     rowDiv.appendChild(seatDiv);
                 }
                 mapDiv.appendChild(rowDiv);
             }
 
-            applyMapScale();
+            requestAnimationFrame(() => fitOverview(false));
         }
 
         function getSeatStats(r, s, layout) {
@@ -670,7 +868,7 @@
             `;
         }
 
-        function analyzeSeats(shouldScroll = true) {
+        function analyzeSeats(autoFocus = true) {
             document.querySelectorAll('.highlight-one, .highlight-two').forEach(el => {
                 el.classList.remove('highlight-one');
                 el.classList.remove('highlight-two');
@@ -681,7 +879,6 @@
 
             let r1 = document.getElementById('rowA').value;
             let s1 = document.getElementById('seatA').value;
-
             if (!r1 || !s1) { alert("請輸入「座位 1」的排數與號碼！"); return; }
 
             let s1_val = parseInt(s1);
@@ -705,13 +902,23 @@
             let stats1 = getSeatStats(parseInt(r1), s1_val, layout);
 
             const resultArea = document.getElementById('resultArea');
+            const peekSummary = document.getElementById('peekSummary');
             const dockTitle = document.getElementById('dockTitle');
 
             if (!isCompare) {
-                if (shouldScroll && !isOverview) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-                dockTitle.innerText = `📊 第 ${stats1.r} 排 ${stats1.s} 號：${stats1.final100}分 (${stats1.distance.toFixed(1)}m)`;
+                dockTitle.innerText = `📊 第 ${stats1.r} 排 ${stats1.s} 號（上拉看詳情 / 重查）`;
                 resultArea.innerHTML = `<div class="compare-grid">${generateMiniCard(stats1, 'card-one', '🟦')}</div>`;
                 resultArea.style.display = 'block';
+
+                peekSummary.innerHTML = `
+                    <div class="peek-pill p1" onclick="focusOnSeat(document.getElementById('seat-${stats1.r}-${stats1.s}'), 1.15)">
+                        <span class="peek-pos">🟦 ${stats1.r}排${stats1.s}號 · ${stats1.distance.toFixed(1)}m</span>
+                        <span class="peek-score" style="color:${stats1.powerColor};">${stats1.final100}分</span>
+                    </div>
+                `;
+                peekSummary.classList.add('has-data');
+                setDockCollapsed(true); // 自動收合，讓出地圖視野
+                if (autoFocus) focusOnSeat(target1, 1.1);
                 return;
             }
 
@@ -724,11 +931,10 @@
             target2.classList.add('highlight-two');
             let stats2 = getSeatStats(parseInt(r2), s2_val, layout);
 
-            if (shouldScroll && !isOverview) target1.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-
             let diff = stats1.final100 - stats2.final100;
-            let winnerText = diff > 0 ? `🟦 座位1 勝 (+${diff}分)` : (diff < 0 ? `🟧 座位2 勝 (+${Math.abs(diff)}分)` : '🤝 兩席平手');
-            dockTitle.innerText = `📊 座位 PK：${winnerText}`;
+            let winnerText = diff > 0 ? `🟦 勝 (+${diff}分)` : (diff < 0 ? `🟧 勝 (+${Math.abs(diff)}分)` : '🤝 平手');
+            dockTitle.innerText = `📊 PK：${winnerText}（點下方標籤可定位）`;
+
             resultArea.innerHTML = `
                 <div class="compare-grid">
                     ${generateMiniCard(stats1, 'card-one', '🟦')}
@@ -736,10 +942,24 @@
                 </div>
             `;
             resultArea.style.display = 'block';
+
+            peekSummary.innerHTML = `
+                <div class="peek-pill p1" onclick="focusOnSeat(document.getElementById('seat-${stats1.r}-${stats1.s}'), 1.15)">
+                    <span class="peek-pos">🟦 ${stats1.r}排${stats1.s}號</span>
+                    <span class="peek-score" style="color:${stats1.powerColor};">${stats1.final100}分</span>
+                </div>
+                <div class="peek-pill p2" onclick="focusOnSeat(document.getElementById('seat-${stats2.r}-${stats2.s}'), 1.15)">
+                    <span class="peek-pos">🟧 ${stats2.r}排${stats2.s}號</span>
+                    <span class="peek-score" style="color:${stats2.powerColor};">${stats2.final100}分</span>
+                </div>
+            `;
+            peekSummary.classList.add('has-data');
+            setDockCollapsed(true); // 自動收合，讓出地圖視野
+            if (autoFocus) focusOnSeat(target1, 1.05);
         }
 
         window.onload = buildMap;
-        window.onresize = applyMapScale;
+        window.onresize = () => fitOverview(false);
     </script>
 </body>
 </html>
